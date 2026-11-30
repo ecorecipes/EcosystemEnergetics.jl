@@ -1,0 +1,64 @@
+name = "EcosystemEnergetics"
+uuid = "d278681e-2e2d-44bd-80fa-2308886f1bfc"
+version = "0.1.0"
+authors = ["Simon Frost"]
+
+[deps]
+EcologicalInterfaces = "8e6d5b20-9a4f-4c72-b61e-3f2d7c8a9104"
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+Tables = "bd369af6-aec1-5ad0-b16a-f7cc5008161c"
+
+[weakdeps]
+AdaptiveManagement = "c304ce9d-983b-4867-9f5f-514f7a675d01"
+DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
+ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
+SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
+
+[sources]
+AdaptiveManagement = {url = "https://github.com/ecorecipes/AdaptiveManagement.jl"}
+DecisionAnalysis = {url = "https://github.com/ecorecipes/DecisionAnalysis.jl"}
+EcologicalInterfaces = {rev = "main", url = "https://github.com/ecorecipes/EcologicalInterfaces.jl"}
+ResilienceCore = {url = "https://github.com/ecorecipes/ResilienceCore.jl"}
+
+[extensions]
+EcosystemEnergeticsAdaptiveManagementExt = "AdaptiveManagement"
+EcosystemEnergeticsDecisionAnalysisExt = "DecisionAnalysis"
+EcosystemEnergeticsResilienceCoreExt = "ResilienceCore"
+EcosystemEnergeticsSciMLBaseExt = "SciMLBase"
+
+[compat]
+AdaptiveManagement = "0.1"
+Aqua = "0.8"
+DecisionAnalysis = "0.1"
+EcologicalInterfaces = "0.1"
+ForwardDiff = "1"
+HiGHS = "1"
+JSON = "1"
+JuMP = "1.32"
+LinearAlgebra = "1"
+Logging = "1"
+Random = "1"
+ResilienceCore = "0.1"
+SciMLBase = "2, 3"
+Statistics = "1"
+Tables = "1"
+Test = "1"
+julia = "1.13"
+
+[extras]
+AdaptiveManagement = "c304ce9d-983b-4867-9f5f-514f7a675d01"
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
+HiGHS = "87dc4568-4c63-4d18-b0c0-bb2238e4078b"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
+SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["AdaptiveManagement", "Aqua", "DecisionAnalysis", "HiGHS", "JSON", "ResilienceCore", "SciMLBase", "Test"]

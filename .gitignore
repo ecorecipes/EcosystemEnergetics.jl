@@ -1,0 +1,27 @@
+.DS_Store
+/Manifest.toml
+/Manifest-v*.toml
+docs/build/
+docs/Manifest.toml
+docs/Manifest-v*.toml
+vignettes/Manifest.toml
+vignettes/Manifest-v*.toml
+vignettes/.quarto/
+
+# Coverage and allocation output
+*.cov
+*.mem
+*.jl.*.cov
+
+# LaTeX intermediates. Rendered documents are deliberate, committed outputs:
+# vignettes/*/*.{html,md,pdf}, vignettes/*/*_files/ and docs/src/tutorials/**.
+*.tex
+*.aux
+*.log
+*.out
+*.toc
+!vignettes/_pandoc/header.tex
+
+# Python virtual environment / bytecode under validation/
+validation/.venv/
+validation/__pycache__/
