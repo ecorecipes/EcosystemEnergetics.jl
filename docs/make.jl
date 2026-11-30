@@ -22,8 +22,7 @@ function tutorial_pages()
     end
 end
 
-reference = Any["Categorical Blueprint" => "categorical.md",
-                "API Reference" => ["Ecopath Mass Balance and ENA" => "api/ecopath_ena.md",
+reference = Any["API Reference" => ["Ecopath Mass Balance and ENA" => "api/ecopath_ena.md",
                                     "Ecosim, NPZD and Stoichiometry" => "api/ecosim_stoichiometry.md",
                                     "Standard DEB, GUTS-RED and Natural Capital" => "api/bioenergetics_capital.md",
                                     "Interfaces, Extensions and Exceptions" => "api/interfaces_errors.md"]]

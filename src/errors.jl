@@ -1,4 +1,4 @@
-# Typed domain exceptions for EcosystemEnergetics (ADR 0013).
+# Typed domain exceptions for EcosystemEnergetics.
 
 """
     EnergeticsError <: Exception

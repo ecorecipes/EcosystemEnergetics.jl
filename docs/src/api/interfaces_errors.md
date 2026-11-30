@@ -16,7 +16,7 @@ ecosim_operating_model
 to_ode_problem
 ```
 
-## Domain Exceptions (ADR 0013)
+## Domain Exceptions
 
 ```@docs
 EnergeticsError

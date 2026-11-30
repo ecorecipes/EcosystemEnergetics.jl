@@ -24,10 +24,8 @@ survival modelling, and natural-capital accounting in Julia 1.13:
   [`ramsey_discount`](@ref), [`weitzman_discount`](@ref), [`EcosystemServiceAccount`](@ref),
   and [`natural_capital_npv`](@ref).
 
-Strictly Catlab-free core (ADR 0009): never depends on `Catlab`, `GATlab`, or `ACSets`, and
-never defines or exports reserved categorical or regret identifiers. Optional weak-dependency
-extensions connect to `ResilienceCore`, `DecisionAnalysis`, `AdaptiveManagement`, and
-`SciMLBase`.
+Optional weak-dependency extensions connect to `ResilienceCore`, `DecisionAnalysis`,
+`AdaptiveManagement`, and `SciMLBase`.
 """
 module EcosystemEnergetics
 
@@ -42,7 +40,7 @@ using Random: AbstractRNG, Xoshiro
 using Statistics: mean
 using Tables: Tables
 
-# Exceptions (ADR 0013)
+# Exceptions
 export EnergeticsError, MassBalanceError, StoichiometryError, ThermodynamicError,
        MissingEnergeticsExtensionError
 

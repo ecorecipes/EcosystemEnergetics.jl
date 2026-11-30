@@ -1,6 +1,6 @@
 # EcosystemEnergetics.jl
 
-**`EcosystemEnergetics.jl`** is the Catlab-free core package of the `ecorecipes` Julia 1.13
+**`EcosystemEnergetics.jl`** is a package in the `ecorecipes` Julia 1.13
 ecosystem for mass-balance food-web modelling, Ecological Network Analysis, dynamic
 foraging-arena ecosystem simulation, ecological stoichiometry, bioenergetics,
 toxicokinetic–toxicodynamic survival modelling, and natural-capital accounting.
@@ -34,10 +34,9 @@ toxicokinetic–toxicodynamic survival modelling, and natural-capital accounting
 
 ## Architecture and ecosystem integration
 
-`EcosystemEnergetics.jl` follows **ADR 0009**: the core package is strictly Catlab-free
-(zero `Catlab`, `GATlab`, or `ACSets` dependencies) and solver-agnostic (no LP/MILP or
-heavy ODE solver in `[deps]`). Optional weak-dependency extensions integrate seamlessly
-with:
+`EcosystemEnergetics.jl` is solver-agnostic—users bring their preferred JuMP-compatible LP
+optimizer for [`rebalance_ecopath`](@ref) and ODE solver via `SciMLBase` when needed—and
+provides optional weak-dependency extensions integrating seamlessly with:
 
 - `ResilienceCore.jl` (`ResilienceCore.linearise` via `ForwardDiff.jacobian` on
   [`EcosimModel`](@ref), [`NPZDModel`](@ref), and [`LoladzeModel`](@ref), plus
