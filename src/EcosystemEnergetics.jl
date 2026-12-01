@@ -31,7 +31,8 @@ module EcosystemEnergetics
 
 import EcologicalInterfaces: with_parameters, apply_action, simulate, outcome,
                              parameter_draws, draw_weights, AbstractEcologicalAction,
-                             NoIntervention, no_intervention
+                             NoIntervention, no_intervention, species_trajectory,
+                             final_abundance
 using ForwardDiff: ForwardDiff
 using JuMP: JuMP
 using LinearAlgebra: I, dot, eigvals, inv, issuccess, lu, norm
@@ -46,7 +47,8 @@ export EnergeticsError, MassBalanceError, StoichiometryError, ThermodynamicError
 
 # Re-exported EcologicalInterfaces adapter verbs & traits
 export with_parameters, apply_action, simulate, outcome, parameter_draws, draw_weights,
-       AbstractEcologicalAction, NoIntervention, no_intervention
+       AbstractEcologicalAction, NoIntervention, no_intervention, species_trajectory,
+       final_abundance
 
 # Ecopath mass-balance & JuMP L1 rebalancer
 export EcopathGroup, EcopathModel, EcopathBalance, EcopathRebalanceProgram,

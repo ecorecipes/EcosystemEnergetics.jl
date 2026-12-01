@@ -1,6 +1,6 @@
 name = "EcosystemEnergetics"
 uuid = "d278681e-2e2d-44bd-80fa-2308886f1bfc"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Simon Frost"]
 
 [deps]
@@ -35,7 +35,7 @@ EcosystemEnergeticsSciMLBaseExt = "SciMLBase"
 AdaptiveManagement = "0.1"
 Aqua = "0.8"
 DecisionAnalysis = "0.1"
-EcologicalInterfaces = "0.1"
+EcologicalInterfaces = "0.1.2"
 ForwardDiff = "1"
 HiGHS = "1"
 JSON = "1"

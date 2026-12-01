@@ -31,9 +31,10 @@ function (s::_EcosimMSEStepper)(state::AbstractVector{<:Real}, realized_catch::F
         fe[s.fleet_idx] = 0.0
     end
 
-    h = s.dt / s.n_substeps
+    n_sub = max(s.n_substeps, EcosystemEnergetics._ecosim_cfl_substeps(m, s.dt))
+    h = s.dt / n_sub
     t = 0.0
-    for _ in 1:(s.n_substeps)
+    for _ in 1:n_sub
         k1 = ecosim_rhs(m, u, t; fleet_effort=fe)
         u2 = max.(0.0, u .+ (0.5 * h) .* k1)
         k2 = ecosim_rhs(m, u2, t + 0.5 * h; fleet_effort=fe)

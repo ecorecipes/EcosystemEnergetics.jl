@@ -399,13 +399,57 @@ function _instantaneous_catches(model::EcosimModel, B::Vector{Float64}, t::Float
     return group_c, fleet_c
 end
 
+function _ecosim_cfl_substeps(model::EcosimModel, h::Float64; max_cfl::Float64=0.5)
+    (isfinite(max_cfl) && max_cfl > 0.0) ||
+        throw(ArgumentError("max_cfl must be positive and finite, got $max_cfl"))
+    n = length(model.names)
+    nf = length(model.fleet_names)
+    max_rate = 0.0
+    for i in 1:n
+        role = model.roles[i]
+        b0 = model.initial_biomass[i]
+        pred_rate = 0.0
+        for j in 1:n
+            pred_rate += model.baseline_flows[i, j] / b0
+        end
+        fish_rate = 0.0
+        for f in 1:nf
+            fish_rate += model.fishing_mortality[i, f]
+        end
+        if role === :detritus
+            tr_out = 0.0
+            for d2 in 1:n
+                tr_out += model.detritus_transfer_rates[i, d2]
+            end
+            det_rate = model.detritus_export_rates[i] + tr_out + pred_rate + fish_rate
+            det_rate > max_rate && (max_rate = det_rate)
+        else
+            prod_rate = model.pb[i] * (role === :producer ? model.producer_rmax[i] : 1.0)
+            loss_rate = model.other_mortality[i] + fish_rate + pred_rate
+            r_i = max(prod_rate, loss_rate)
+            r_i > max_rate && (max_rate = r_i)
+        end
+    end
+    max_rate > 0.0 || return 1
+    return max(1, ceil(Int, h * max_rate / max_cfl))
+end
+
 """
     simulate_ecosim(model::EcosimModel; tspan = (0.0, 50.0), dt = 0.05,
                     B0 = nothing, fleet_schedule = nothing, primary_forcing = nothing,
-                    collapse_fraction = 0.1) -> EcosimSimulation
+                    collapse_fraction = 0.1, auto_substep = true, max_cfl = 0.5,
+                    substeps = nothing) -> EcosimSimulation
 
 Integrate `model` over `tspan` using built-in classic 4th-order Runge–Kutta (RK4) with
-step size `dt` (zero external ODE-solver dependency).
+output step size `dt` (zero external ODE-solver dependency).
+
+When `auto_substep = true` (default) and `substeps === nothing`, each outer interval `h` is
+automatically subdivided into `n_sub = max(1, ceil(Int, h * max_rate / max_cfl))` internal
+RK4 substeps based on the fastest living-group turnover/loss rate and detritus export/transfer
+rate so stiff high-`P/B` food webs (such as marine phytoplankton) remain numerically stable
+without changing the outer output grid `times`. Passing a positive integer `substeps`
+overrides automatic substepping; setting `auto_substep = false` with `substeps = nothing`
+runs one RK4 step per outer interval.
 
 `fleet_schedule` overrides `model.fleet_effort` (scalar, length-`n_fleets` vector, or
 callable `E(t)`), and `primary_forcing` overrides `model.primary_forcing`.
@@ -416,13 +460,22 @@ function simulate_ecosim(model::EcosimModel;
                          B0::Union{Nothing,AbstractVector{<:Real}}=nothing,
                          fleet_schedule=nothing,
                          primary_forcing=nothing,
-                         collapse_fraction::Real=0.1)
+                         collapse_fraction::Real=0.1,
+                         auto_substep::Bool=true,
+                         max_cfl::Real=0.5,
+                         substeps::Union{Nothing,Int}=nothing)
     t0, tf = Float64(tspan[1]), Float64(tspan[2])
     tf > t0 || throw(ArgumentError("tspan must satisfy t1 > t0, got $tspan"))
     dt_f = Float64(dt)
     (isfinite(dt_f) && dt_f > 0.0) || throw(ArgumentError("dt must be positive, got $dt"))
     (isfinite(collapse_fraction) && 0.0 <= collapse_fraction <= 1.0) ||
         throw(ArgumentError("collapse_fraction must lie in [0, 1], got $collapse_fraction"))
+    max_cfl_f = Float64(max_cfl)
+    (isfinite(max_cfl_f) && max_cfl_f > 0.0) ||
+        throw(ArgumentError("max_cfl must be positive and finite, got $max_cfl"))
+    if substeps !== nothing
+        substeps >= 1 || throw(ArgumentError("substeps must be >= 1, got $substeps"))
+    end
 
     n = length(model.names)
     nf = length(model.fleet_names)
@@ -432,6 +485,15 @@ function simulate_ecosim(model::EcosimModel;
 
     n_steps = max(1, ceil(Int, (tf - t0) / dt_f))
     h = (tf - t0) / n_steps
+    n_sub = if substeps !== nothing
+        substeps
+    elseif auto_substep
+        _ecosim_cfl_substeps(model, h; max_cfl=max_cfl_f)
+    else
+        1
+    end
+    h_sub = h / n_sub
+
     times = Vector{Float64}(undef, n_steps + 1)
     B_mat = Matrix{Float64}(undef, n_steps + 1, n)
     C_mat = Matrix{Float64}(undef, n_steps + 1, n)
@@ -443,31 +505,36 @@ function simulate_ecosim(model::EcosimModel;
     gc_prev, fc_prev = _instantaneous_catches(model, u, t0, fleet_schedule)
     C_mat[1, :] .= gc_prev
 
-    t = t0
     for step in 1:n_steps
-        k1 = ecosim_rhs(model, u, t; fleet_effort=fleet_schedule, primary_forcing)
-        u2 = max.(0.0, u .+ (0.5 * h) .* k1)
-        k2 = ecosim_rhs(model, u2, t + 0.5 * h; fleet_effort=fleet_schedule,
-                        primary_forcing)
-        u3 = max.(0.0, u .+ (0.5 * h) .* k2)
-        k3 = ecosim_rhs(model, u3, t + 0.5 * h; fleet_effort=fleet_schedule,
-                        primary_forcing)
-        u4 = max.(0.0, u .+ h .* k3)
-        k4 = ecosim_rhs(model, u4, t + h; fleet_effort=fleet_schedule, primary_forcing)
-        u = max.(0.0, u .+ (h / 6.0) .* (k1 .+ 2.0 .* k2 .+ 2.0 .* k3 .+ k4))
-        t = t0 + step * h
-        times[step + 1] = t
-        B_mat[step + 1, :] .= u
+        t_step_start = t0 + (step - 1) * h
+        t_outer = t0 + step * h
+        for sub in 1:n_sub
+            t_sub = t_step_start + (sub - 1) * h_sub
+            t_sub_next = sub == n_sub ? t_outer : t_step_start + sub * h_sub
+            k1 = ecosim_rhs(model, u, t_sub; fleet_effort=fleet_schedule, primary_forcing)
+            u2 = max.(0.0, u .+ (0.5 * h_sub) .* k1)
+            k2 = ecosim_rhs(model, u2, t_sub + 0.5 * h_sub; fleet_effort=fleet_schedule,
+                            primary_forcing)
+            u3 = max.(0.0, u .+ (0.5 * h_sub) .* k2)
+            k3 = ecosim_rhs(model, u3, t_sub + 0.5 * h_sub; fleet_effort=fleet_schedule,
+                            primary_forcing)
+            u4 = max.(0.0, u .+ h_sub .* k3)
+            k4 = ecosim_rhs(model, u4, t_sub_next; fleet_effort=fleet_schedule,
+                            primary_forcing)
+            u = max.(0.0, u .+ (h_sub / 6.0) .* (k1 .+ 2.0 .* k2 .+ 2.0 .* k3 .+ k4))
 
-        gc_cur, fc_cur = _instantaneous_catches(model, u, t, fleet_schedule)
-        C_mat[step + 1, :] .= gc_cur
-        for i in 1:n
-            group_yields[i] += 0.5 * h * (gc_prev[i] + gc_cur[i])
+            gc_cur, fc_cur = _instantaneous_catches(model, u, t_sub_next, fleet_schedule)
+            for i in 1:n
+                group_yields[i] += 0.5 * h_sub * (gc_prev[i] + gc_cur[i])
+            end
+            for f in 1:nf
+                fleet_yields[f] += 0.5 * h_sub * (fc_prev[f] + fc_cur[f])
+            end
+            gc_prev, fc_prev = gc_cur, fc_cur
         end
-        for f in 1:nf
-            fleet_yields[f] += 0.5 * h * (fc_prev[f] + fc_cur[f])
-        end
-        gc_prev, fc_prev = gc_cur, fc_cur
+        times[step + 1] = t_outer
+        B_mat[step + 1, :] .= u
+        C_mat[step + 1, :] .= gc_prev
     end
 
     rel_b = u ./ model.initial_biomass

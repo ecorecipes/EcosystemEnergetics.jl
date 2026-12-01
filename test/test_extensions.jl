@@ -126,6 +126,23 @@
                                                      horizon=12, n_replicates=4, seed=42)
         @test comp isa AdaptiveManagement.MSEComparison
         @test length(comp.results) == 2
+
+        # High-P/B marine phytoplankton (pb = 120 yr^-1) remains stable under MSE CFL substepping
+        base_m = make_coastal_ecopath_model()
+        stiff_groups = [EcopathGroup(:phytoplankton; role=:producer, biomass=12.0,
+                                     pb=120.0),
+                        base_m.groups[2:end]...]
+        em_stiff = EcosimModel(balance_ecopath(EcopathModel(stiff_groups, base_m.diet;
+                                                            landings=base_m.landings,
+                                                            discards=base_m.discards,
+                                                            fleet_names=base_m.fleet_names));
+                               vulnerabilities=2.0)
+        om_stiff = ecosim_operating_model(em_stiff; target_group=:forage_fish,
+                                          fleet_index=1, dt=1.0, n_substeps=5)
+        mse_stiff = AdaptiveManagement.run_mse(om_stiff, hcr_const; obs_model=obs,
+                                               impl_model=impl, horizon=8, n_replicates=2,
+                                               seed=7)
+        @test isfinite(mse_stiff.mean_yield) && mse_stiff.mean_yield > 0.0
     end
 
     # 4. SciMLBase extension: to_ode_problem on all 5 dynamical models

@@ -105,6 +105,39 @@ end
 
 draw_weights(::EcosimModel) = Float64[1.0]
 
+function _ecosim_group_index(sim::EcosimSimulation, sp::Symbol)
+    idx = findfirst(==(sp), sim.model.names)
+    idx === nothing &&
+        throw(ArgumentError("unknown group :$sp; available groups: $(sim.model.names)"))
+    return idx
+end
+
+function _ecosim_group_index(sim::EcosimSimulation, sp::Integer)
+    idx = Int(sp)
+    n = length(sim.model.names)
+    (1 <= idx <= n) || throw(BoundsError(sim.model.names, idx))
+    return idx
+end
+
+function species_trajectory(sim::EcosimSimulation, sp::Union{Integer,Symbol})
+    idx = _ecosim_group_index(sim, sp)
+    return sim.biomass[:, idx]
+end
+
+function final_abundance(sim::EcosimSimulation)
+    out = Dict{Symbol,Float64}()
+    sizehint!(out, length(sim.model.names))
+    for i in eachindex(sim.model.names)
+        out[sim.model.names[i]] = sim.final_biomass[i]
+    end
+    return out
+end
+
+function final_abundance(sim::EcosimSimulation, sp::Union{Integer,Symbol})
+    idx = _ecosim_group_index(sim, sp)
+    return sim.final_biomass[idx]
+end
+
 # NPZDModel adapter verbs
 function with_parameters(model::NPZDModel, θ::NamedTuple)
     return NPZDModel(; v_max=get(θ, :v_max, model.v_max),
