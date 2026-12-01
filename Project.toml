@@ -1,6 +1,6 @@
 name = "EcosystemEnergetics"
 uuid = "d278681e-2e2d-44bd-80fa-2308886f1bfc"
-version = "0.1.1"
+version = "0.1.2"
 authors = ["Simon Frost"]
 
 [deps]
@@ -38,7 +38,7 @@ DecisionAnalysis = "0.1"
 EcologicalInterfaces = "0.1.2"
 ForwardDiff = "1"
 HiGHS = "1"
-JSON = "1"
+JSON = "0.21, 1"
 JuMP = "1.32"
 LinearAlgebra = "1"
 Logging = "1"

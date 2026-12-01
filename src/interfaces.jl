@@ -452,6 +452,19 @@ function Tables.rows(v::NaturalCapitalValuation)
             for j in eachindex(v.service_names)]
 end
 
+Tables.istable(::Type{PeatlandCarbonResult}) = true
+Tables.rowaccess(::Type{PeatlandCarbonResult}) = true
+function Tables.rows(r::PeatlandCarbonResult)
+    return [(; wtd_cm=r.wtd_cm, co2_flux_tCO2_ha_yr=r.co2_flux_tCO2_ha_yr,
+             ch4_flux_kgCH4_ha_yr=r.ch4_flux_kgCH4_ha_yr,
+             ch4_co2e_tCO2e_ha_yr=r.ch4_co2e_tCO2e_ha_yr,
+             net_ghg_tCO2e_ha_yr=r.net_ghg_tCO2e_ha_yr,
+             doc_export_tC_ha_yr=r.doc_export_tC_ha_yr,
+             net_carbon_balance_tC_ha_yr=r.net_carbon_balance_tC_ha_yr,
+             clymo_catotelm_input_tC_ha_yr=r.clymo_catotelm_input_tC_ha_yr,
+             clymo_asymptotic_mass_tC_ha=r.clymo_asymptotic_mass_tC_ha)]
+end
+
 # ------------------------------------------------------------------------------
 # Clean Base.show Displays (Compact + Plain Text / Markdown / HTML)
 # ------------------------------------------------------------------------------
@@ -570,6 +583,20 @@ end
 function Base.show(io::IO, v::NaturalCapitalValuation)
     return print(io, "NaturalCapitalValuation(:", v.account_name, ", :", v.schedule_name,
                  ", total_npv=", _fmt_num(v.total_npv), ")")
+end
+
+function Base.show(io::IO, m::PeatlandWaterTableModel)
+    return print(io, "PeatlandWaterTableModel(co2_slope=",
+                 _fmt_num(m.co2_slope_t_per_ha_yr_per_cm), ", ch4_max=",
+                 _fmt_num(m.ch4_max_kg_per_ha_yr), ", npp=",
+                 _fmt_num(m.acrotelm_npp_tC_per_ha_yr), ", gwp100=",
+                 _fmt_num(m.gwp100_ch4), ")")
+end
+
+function Base.show(io::IO, r::PeatlandCarbonResult)
+    return print(io, "PeatlandCarbonResult(wtd=", _fmt_num(r.wtd_cm), " cm, net_ghg=",
+                 _fmt_num(r.net_ghg_tCO2e_ha_yr), " tCO2e/ha/yr, necb=",
+                 _fmt_num(r.net_carbon_balance_tC_ha_yr), " tC/ha/yr)")
 end
 
 function _tbl_data(b::EcopathBalance)

@@ -41,3 +41,13 @@ EcosystemServiceAccount
 NaturalCapitalValuation
 natural_capital_npv
 ```
+
+## Peatland Ecohydrology and GHG Carbon Balance (Clymo 1984; Evans et al. 2021)
+
+```@docs
+PeatlandWaterTableModel
+PeatlandCarbonResult
+peatland_carbon_balance
+peatland_to_flow_network
+peatland_service_account
+```

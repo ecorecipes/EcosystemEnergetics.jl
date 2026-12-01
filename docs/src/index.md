@@ -31,6 +31,10 @@ toxicokinetic–toxicodynamic survival modelling, and natural-capital accounting
   al. 2013): [`constant_discount`](@ref), [`hyperbolic_discount`](@ref),
   [`ramsey_discount`](@ref), [`weitzman_discount`](@ref), [`EcosystemServiceAccount`](@ref),
   and [`natural_capital_npv`](@ref).
+- **Peatland ecohydrology and GHG carbon balance** (Clymo 1984; Evans et al. 2021):
+  [`PeatlandWaterTableModel`](@ref), [`PeatlandCarbonResult`](@ref),
+  [`peatland_carbon_balance`](@ref), [`peatland_to_flow_network`](@ref), and
+  [`peatland_service_account`](@ref).
 
 ## Architecture and ecosystem integration
 

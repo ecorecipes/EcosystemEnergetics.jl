@@ -23,6 +23,10 @@ survival modelling, and natural-capital accounting in Julia 1.13:
   al. 2013): [`constant_discount`](@ref), [`hyperbolic_discount`](@ref),
   [`ramsey_discount`](@ref), [`weitzman_discount`](@ref), [`EcosystemServiceAccount`](@ref),
   and [`natural_capital_npv`](@ref).
+- **Peatland ecohydrology & GHG carbon balance** (Clymo 1984; Evans et al. 2021):
+  [`PeatlandWaterTableModel`](@ref), [`PeatlandCarbonResult`](@ref),
+  [`peatland_carbon_balance`](@ref), [`peatland_to_flow_network`](@ref), and
+  [`peatland_service_account`](@ref).
 
 Optional weak-dependency extensions connect to `ResilienceCore`, `DecisionAnalysis`,
 `AdaptiveManagement`, and `SciMLBase`.
@@ -80,6 +84,10 @@ export WeitzmanDiscount, AbstractDiscountSchedule, ConstantDiscountSchedule,
        weitzman_discount, EcosystemServiceFlow, EcosystemServiceAccount,
        NaturalCapitalValuation, natural_capital_npv
 
+# Peatland ecohydrology & GHG carbon balance
+export PeatlandWaterTableModel, PeatlandCarbonResult, peatland_carbon_balance,
+       peatland_to_flow_network, peatland_service_account
+
 # Adapter actions & weak-dependency extension entry points
 export FleetEffortAction, EnergeticsParameterAction,
        ecosim_decision_problem, natural_capital_decision_problem,
@@ -92,6 +100,7 @@ include("ecosim.jl")
 include("stoichiometry.jl")
 include("deb_tktd.jl")
 include("natural_capital.jl")
+include("peatland.jl")
 include("interfaces.jl")
 
 end # module EcosystemEnergetics
