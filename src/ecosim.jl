@@ -125,7 +125,7 @@ Ecopath state `B(0) = B*` is an exact equilibrium whenever `biomass_accumulation
 - `producer_rmax`: scalar `> 1` or length-`n` vector setting the maximum-to-baseline
   producer `P/B` saturation ratio (default `2.0`).
 """
-struct EcosimModel{PF,FE}
+struct EcosimModel{PF, FE}
     balance::EcopathBalance
     names::Vector{Symbol}
     roles::Vector{Symbol}
@@ -152,11 +152,13 @@ struct EcosimModel{PF,FE}
     primary_forcing::PF
     fleet_effort::FE
 
-    function EcosimModel(balance::EcopathBalance;
-                         vulnerabilities=2.0,
-                         primary_forcing=1.0,
-                         fleet_effort=nothing,
-                         producer_rmax=2.0)
+    function EcosimModel(
+            balance::EcopathBalance;
+            vulnerabilities = 2.0,
+            primary_forcing = 1.0,
+            fleet_effort = nothing,
+            producer_rmax = 2.0
+        )
         n = length(balance.names)
         nf = length(balance.model.fleet_names)
         B0 = copy(balance.biomass)
@@ -217,31 +219,33 @@ struct EcosimModel{PF,FE}
         all(x -> isfinite(x) && x >= 0.0, fe0) ||
             throw(ArgumentError("fleet_effort must be finite and nonnegative"))
 
-        return new{typeof(primary_forcing),typeof(fe_stored)}(balance,
-                                                              copy(balance.names),
-                                                              copy(balance.roles),
-                                                              copy(balance.model.fleet_names),
-                                                              B0,
-                                                              Q0,
-                                                              diet_imp,
-                                                              V,
-                                                              v_prime,
-                                                              a_rate,
-                                                              copy(balance.pb),
-                                                              copy(balance.ge),
-                                                              gs_vec,
-                                                              copy(balance.other_mortality),
-                                                              copy(balance.fishing_mortality),
-                                                              disc_rates,
-                                                              mig_rates,
-                                                              copy(balance.model.detritus_fate),
-                                                              copy(balance.model.discard_fate),
-                                                              copy(balance.model.import_detritus),
-                                                              det_exp_rates,
-                                                              det_tr_rates,
-                                                              rmax_vec,
-                                                              primary_forcing,
-                                                              fe_stored)
+        return new{typeof(primary_forcing), typeof(fe_stored)}(
+            balance,
+            copy(balance.names),
+            copy(balance.roles),
+            copy(balance.model.fleet_names),
+            B0,
+            Q0,
+            diet_imp,
+            V,
+            v_prime,
+            a_rate,
+            copy(balance.pb),
+            copy(balance.ge),
+            gs_vec,
+            copy(balance.other_mortality),
+            copy(balance.fishing_mortality),
+            disc_rates,
+            mig_rates,
+            copy(balance.model.detritus_fate),
+            copy(balance.model.discard_fate),
+            copy(balance.model.import_detritus),
+            det_exp_rates,
+            det_tr_rates,
+            rmax_vec,
+            primary_forcing,
+            fe_stored
+        )
     end
 end
 
@@ -253,8 +257,10 @@ Evaluate the Ecosim biomass rate of change `dB/dt` at biomass vector `B` and tim
 Fully generic in `eltype(B)` so `ForwardDiff.jacobian` and `ResilienceCore.linearise` work
 directly without finite differences.
 """
-function ecosim_rhs(model::EcosimModel, B::AbstractVector{T}, t::Real=0.0;
-                    fleet_effort=nothing, primary_forcing=nothing) where {T<:Real}
+function ecosim_rhs(
+        model::EcosimModel, B::AbstractVector{T}, t::Real = 0.0;
+        fleet_effort = nothing, primary_forcing = nothing
+    ) where {T <: Real}
     n = length(model.names)
     length(B) == n ||
         throw(ArgumentError("biomass vector B has length $(length(B)), expected $n"))
@@ -262,10 +268,14 @@ function ecosim_rhs(model::EcosimModel, B::AbstractVector{T}, t::Real=0.0;
     RT = promote_type(T, Float64)
     dB = zeros(RT, n)
 
-    pf = _eval_primary_forcing(primary_forcing === nothing ? model.primary_forcing :
-                               primary_forcing, t, n)
-    fe = _eval_fleet_effort(fleet_effort === nothing ? model.fleet_effort : fleet_effort,
-                            t, nf)
+    pf = _eval_primary_forcing(
+        primary_forcing === nothing ? model.primary_forcing :
+            primary_forcing, t, n
+    )
+    fe = _eval_fleet_effort(
+        fleet_effort === nothing ? model.fleet_effort : fleet_effort,
+        t, nf
+    )
 
     # Precompute total foraging-arena consumption Q_total[j] for consumers and predation losses.
     Q_total = zeros(RT, n)
@@ -307,7 +317,7 @@ function ecosim_rhs(model::EcosimModel, B::AbstractVector{T}, t::Real=0.0;
             model.ge[i] * Q_total[i]
         end
         dB[i] = gross_prod - pred_loss[i] -
-                (model.other_mortality[i] + F_tot + model.migration_rates[i]) * Bi
+            (model.other_mortality[i] + F_tot + model.migration_rates[i]) * Bi
     end
 
     # Detritus pool derivatives.
@@ -318,8 +328,10 @@ function ecosim_rhs(model::EcosimModel, B::AbstractVector{T}, t::Real=0.0;
             if model.roles[i] !== :detritus
                 frac = model.detritus_fate[i, d]
                 if frac > 0.0
-                    inflow_d += (model.other_mortality[i] * B[i] +
-                                 model.gs[i] * Q_total[i]) * frac
+                    inflow_d += (
+                        model.other_mortality[i] * B[i] +
+                            model.gs[i] * Q_total[i]
+                    ) * frac
                 end
             else
                 tr = model.detritus_transfer_rates[i, d]
@@ -340,8 +352,10 @@ function ecosim_rhs(model::EcosimModel, B::AbstractVector{T}, t::Real=0.0;
             tr_out += model.detritus_transfer_rates[d, d2]
         end
         outflow_d = pred_loss[d] +
-                    (model.detritus_export_rates[d] + tr_out + F_det +
-                     model.migration_rates[d]) * B[d]
+            (
+            model.detritus_export_rates[d] + tr_out + F_det +
+                model.migration_rates[d]
+        ) * B[d]
         dB[d] = inflow_d - outflow_d
     end
 
@@ -380,12 +394,16 @@ struct EcosimSimulation
     collapsed_groups::Vector{Symbol}
 end
 
-function _instantaneous_catches(model::EcosimModel, B::Vector{Float64}, t::Float64,
-                                fleet_effort)
+function _instantaneous_catches(
+        model::EcosimModel, B::Vector{Float64}, t::Float64,
+        fleet_effort
+    )
     n = length(model.names)
     nf = length(model.fleet_names)
-    fe = _eval_fleet_effort(fleet_effort === nothing ? model.fleet_effort : fleet_effort,
-                            t, nf)
+    fe = _eval_fleet_effort(
+        fleet_effort === nothing ? model.fleet_effort : fleet_effort,
+        t, nf
+    )
     group_c = zeros(Float64, n)
     fleet_c = zeros(Float64, nf)
     for f in 1:nf
@@ -399,7 +417,7 @@ function _instantaneous_catches(model::EcosimModel, B::Vector{Float64}, t::Float
     return group_c, fleet_c
 end
 
-function _ecosim_cfl_substeps(model::EcosimModel, h::Float64; max_cfl::Float64=0.5)
+function _ecosim_cfl_substeps(model::EcosimModel, h::Float64; max_cfl::Float64 = 0.5)
     (isfinite(max_cfl) && max_cfl > 0.0) ||
         throw(ArgumentError("max_cfl must be positive and finite, got $max_cfl"))
     n = length(model.names)
@@ -454,16 +472,18 @@ runs one RK4 step per outer interval.
 `fleet_schedule` overrides `model.fleet_effort` (scalar, length-`n_fleets` vector, or
 callable `E(t)`), and `primary_forcing` overrides `model.primary_forcing`.
 """
-function simulate_ecosim(model::EcosimModel;
-                         tspan::Tuple{Real,Real}=(0.0, 50.0),
-                         dt::Real=0.05,
-                         B0::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                         fleet_schedule=nothing,
-                         primary_forcing=nothing,
-                         collapse_fraction::Real=0.1,
-                         auto_substep::Bool=true,
-                         max_cfl::Real=0.5,
-                         substeps::Union{Nothing,Int}=nothing)
+function simulate_ecosim(
+        model::EcosimModel;
+        tspan::Tuple{Real, Real} = (0.0, 50.0),
+        dt::Real = 0.05,
+        B0::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        fleet_schedule = nothing,
+        primary_forcing = nothing,
+        collapse_fraction::Real = 0.1,
+        auto_substep::Bool = true,
+        max_cfl::Real = 0.5,
+        substeps::Union{Nothing, Int} = nothing
+    )
     t0, tf = Float64(tspan[1]), Float64(tspan[2])
     tf > t0 || throw(ArgumentError("tspan must satisfy t1 > t0, got $tspan"))
     dt_f = Float64(dt)
@@ -488,7 +508,7 @@ function simulate_ecosim(model::EcosimModel;
     n_sub = if substeps !== nothing
         substeps
     elseif auto_substep
-        _ecosim_cfl_substeps(model, h; max_cfl=max_cfl_f)
+        _ecosim_cfl_substeps(model, h; max_cfl = max_cfl_f)
     else
         1
     end
@@ -511,16 +531,22 @@ function simulate_ecosim(model::EcosimModel;
         for sub in 1:n_sub
             t_sub = t_step_start + (sub - 1) * h_sub
             t_sub_next = sub == n_sub ? t_outer : t_step_start + sub * h_sub
-            k1 = ecosim_rhs(model, u, t_sub; fleet_effort=fleet_schedule, primary_forcing)
+            k1 = ecosim_rhs(model, u, t_sub; fleet_effort = fleet_schedule, primary_forcing)
             u2 = max.(0.0, u .+ (0.5 * h_sub) .* k1)
-            k2 = ecosim_rhs(model, u2, t_sub + 0.5 * h_sub; fleet_effort=fleet_schedule,
-                            primary_forcing)
+            k2 = ecosim_rhs(
+                model, u2, t_sub + 0.5 * h_sub; fleet_effort = fleet_schedule,
+                primary_forcing
+            )
             u3 = max.(0.0, u .+ (0.5 * h_sub) .* k2)
-            k3 = ecosim_rhs(model, u3, t_sub + 0.5 * h_sub; fleet_effort=fleet_schedule,
-                            primary_forcing)
+            k3 = ecosim_rhs(
+                model, u3, t_sub + 0.5 * h_sub; fleet_effort = fleet_schedule,
+                primary_forcing
+            )
             u4 = max.(0.0, u .+ h_sub .* k3)
-            k4 = ecosim_rhs(model, u4, t_sub_next; fleet_effort=fleet_schedule,
-                            primary_forcing)
+            k4 = ecosim_rhs(
+                model, u4, t_sub_next; fleet_effort = fleet_schedule,
+                primary_forcing
+            )
             u = max.(0.0, u .+ (h_sub / 6.0) .* (k1 .+ 2.0 .* k2 .+ 2.0 .* k3 .+ k4))
 
             gc_cur, fc_cur = _instantaneous_catches(model, u, t_sub_next, fleet_schedule)
@@ -538,11 +564,15 @@ function simulate_ecosim(model::EcosimModel;
     end
 
     rel_b = u ./ model.initial_biomass
-    collapsed = Symbol[model.names[i]
-                       for i in 1:n
-                       if model.roles[i] !== :detritus &&
-        rel_b[i] < Float64(collapse_fraction)]
+    collapsed = Symbol[
+        model.names[i]
+            for i in 1:n
+            if model.roles[i] !== :detritus &&
+            rel_b[i] < Float64(collapse_fraction)
+    ]
 
-    return EcosimSimulation(model, times, B_mat, C_mat, sum(group_yields), fleet_yields,
-                            group_yields, copy(B_mat[1, :]), copy(u), rel_b, collapsed)
+    return EcosimSimulation(
+        model, times, B_mat, C_mat, sum(group_yields), fleet_yields,
+        group_yields, copy(B_mat[1, :]), copy(u), rel_b, collapsed
+    )
 end

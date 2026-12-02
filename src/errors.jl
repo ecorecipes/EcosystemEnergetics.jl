@@ -20,8 +20,10 @@ names in `groups`.
 struct MassBalanceError <: EnergeticsError
     message::String
     groups::Vector{Symbol}
-    function MassBalanceError(message::AbstractString;
-                              groups::AbstractVector{Symbol}=Symbol[])
+    function MassBalanceError(
+            message::AbstractString;
+            groups::AbstractVector{Symbol} = Symbol[]
+        )
         return new(String(message), collect(Symbol, groups))
     end
 end
@@ -44,7 +46,7 @@ insufficient total phosphorus `P_total` for the initial grazer biomass).
 struct StoichiometryError <: EnergeticsError
     message::String
     parameter::Symbol
-    function StoichiometryError(message::AbstractString; parameter::Symbol=:unknown)
+    function StoichiometryError(message::AbstractString; parameter::Symbol = :unknown)
         return new(String(message), parameter)
     end
 end
@@ -67,8 +69,10 @@ respiration `R = Q(1 - GS) - P < 0`, or invalid Dynamic Energy Budget allocation
 struct ThermodynamicError <: EnergeticsError
     message::String
     groups::Vector{Symbol}
-    function ThermodynamicError(message::AbstractString;
-                                groups::AbstractVector{Symbol}=Symbol[])
+    function ThermodynamicError(
+            message::AbstractString;
+            groups::AbstractVector{Symbol} = Symbol[]
+        )
         return new(String(message), collect(Symbol, groups))
     end
 end
@@ -94,8 +98,10 @@ struct MissingEnergeticsExtensionError <: EnergeticsError
 end
 
 function Base.showerror(io::IO, e::MissingEnergeticsExtensionError)
-    print(io, "MissingEnergeticsExtensionError: `", e.operation,
-          "` requires the weak-dependency package `", e.package, "`; run `using ",
-          e.package, "` first.")
+    print(
+        io, "MissingEnergeticsExtensionError: `", e.operation,
+        "` requires the weak-dependency package `", e.package, "`; run `using ",
+        e.package, "` first."
+    )
     return nothing
 end

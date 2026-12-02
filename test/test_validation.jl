@@ -12,47 +12,57 @@ function _json_matrix(arr)
     return M
 end
 
-function _sample_at(times::Vector{Float64}, vals::AbstractVector{Float64},
-                    target_t::Float64)
+function _sample_at(
+        times::Vector{Float64}, vals::AbstractVector{Float64},
+        target_t::Float64
+    )
     idx = argmin(abs.(times .- target_t))
-    @assert abs(times[idx] - target_t) < 1e-6 "time $target_t not on grid (nearest $(times[idx]))"
+    @assert abs(times[idx] - target_t) < 1.0e-6 "time $target_t not on grid (nearest $(times[idx]))"
     return vals[idx]
 end
 
 @testset "Cross-language validation against R (NetIndices & deSolve) and Python (numpy & scipy)" begin
-    r_fix = JSON.parsefile(joinpath(@__DIR__, "fixtures", "validation",
-                                    "r_energetics_reference.json"))
-    py_fix = JSON.parsefile(joinpath(@__DIR__, "fixtures", "validation",
-                                     "python_energetics_reference.json"))
+    r_fix = JSON.parsefile(
+        joinpath(
+            @__DIR__, "fixtures", "validation",
+            "r_energetics_reference.json"
+        )
+    )
+    py_fix = JSON.parsefile(
+        joinpath(
+            @__DIR__, "fixtures", "validation",
+            "python_energetics_reference.json"
+        )
+    )
 
     @testset "R NetIndices 1.4.4.1: Cone Spring ENA" begin
         cs = make_cone_spring_network()
         ena = ena_metrics(cs)
         ref = r_fix["cone_spring_ena"]
 
-        @test ena.total_throughput ≈ Float64(ref["Tdot"]) atol = 1e-10
-        @test ena.total_throughflow ≈ Float64(ref["TST"]) atol = 1e-10
-        @test ena.connectance ≈ Float64(ref["C"]) atol = 1e-12
-        @test ena.link_density ≈ Float64(ref["LD"]) atol = 1e-12
-        @test ena.ami ≈ Float64(ref["AMI"]) atol = 1e-11
-        @test ena.ascendency ≈ Float64(ref["ascendency_total"]) atol = 1e-8
-        @test ena.overhead ≈ Float64(ref["overhead_total"]) atol = 1e-8
-        @test ena.capacity ≈ Float64(ref["capacity_total"]) atol = 1e-8
-        @test ena.relative_ascendency ≈ Float64(ref["ac_ratio_total"]) atol = 1e-11
-        @test ena.internal_ascendency ≈ Float64(ref["ascendency_internal"]) atol = 1e-8
-        @test ena.internal_overhead ≈ Float64(ref["overhead_internal"]) atol = 1e-8
-        @test ena.internal_capacity ≈ Float64(ref["capacity_internal"]) atol = 1e-8
-        @test ena.import_ascendency ≈ Float64(ref["ascendency_import"]) atol = 1e-8
+        @test ena.total_throughput ≈ Float64(ref["Tdot"]) atol = 1.0e-10
+        @test ena.total_throughflow ≈ Float64(ref["TST"]) atol = 1.0e-10
+        @test ena.connectance ≈ Float64(ref["C"]) atol = 1.0e-12
+        @test ena.link_density ≈ Float64(ref["LD"]) atol = 1.0e-12
+        @test ena.ami ≈ Float64(ref["AMI"]) atol = 1.0e-11
+        @test ena.ascendency ≈ Float64(ref["ascendency_total"]) atol = 1.0e-8
+        @test ena.overhead ≈ Float64(ref["overhead_total"]) atol = 1.0e-8
+        @test ena.capacity ≈ Float64(ref["capacity_total"]) atol = 1.0e-8
+        @test ena.relative_ascendency ≈ Float64(ref["ac_ratio_total"]) atol = 1.0e-11
+        @test ena.internal_ascendency ≈ Float64(ref["ascendency_internal"]) atol = 1.0e-8
+        @test ena.internal_overhead ≈ Float64(ref["overhead_internal"]) atol = 1.0e-8
+        @test ena.internal_capacity ≈ Float64(ref["capacity_internal"]) atol = 1.0e-8
+        @test ena.import_ascendency ≈ Float64(ref["ascendency_import"]) atol = 1.0e-8
         @test ena.export_ascendency + ena.dissipation_ascendency ≈
-              Float64(ref["ascendency_export_plus_diss"]) atol = 1e-8
-        @test ena.dissipation_ascendency ≈ Float64(ref["ascendency_dissipation"]) atol = 1e-8
-        @test ena.cycled_throughflow ≈ Float64(ref["TSTC"]) atol = 1e-8
-        @test ena.straight_throughflow ≈ Float64(ref["TSTS"]) atol = 1e-8
-        @test ena.finn_cycling_index ≈ Float64(ref["FCI"]) atol = 1e-11
-        @test ena.finn_cycling_index_throughput ≈ Float64(ref["FCIb"]) atol = 1e-11
-        @test ena.average_path_length ≈ Float64(ref["APL"]) atol = 1e-11
-        @test ena.trophic.trophic_level ≈ Float64.(ref["TL"]) atol = 1e-11
-        @test ena.trophic.omnivory_index ≈ Float64.(ref["OI"]) atol = 1e-11
+            Float64(ref["ascendency_export_plus_diss"]) atol = 1.0e-8
+        @test ena.dissipation_ascendency ≈ Float64(ref["ascendency_dissipation"]) atol = 1.0e-8
+        @test ena.cycled_throughflow ≈ Float64(ref["TSTC"]) atol = 1.0e-8
+        @test ena.straight_throughflow ≈ Float64(ref["TSTS"]) atol = 1.0e-8
+        @test ena.finn_cycling_index ≈ Float64(ref["FCI"]) atol = 1.0e-11
+        @test ena.finn_cycling_index_throughput ≈ Float64(ref["FCIb"]) atol = 1.0e-11
+        @test ena.average_path_length ≈ Float64(ref["APL"]) atol = 1.0e-11
+        @test ena.trophic.trophic_level ≈ Float64.(ref["TL"]) atol = 1.0e-11
+        @test ena.trophic.omnivory_index ≈ Float64.(ref["OI"]) atol = 1.0e-11
     end
 
     @testset "R NetIndices 1.4.4.1: Coastal marine Ecopath -> ENA" begin
@@ -60,94 +70,96 @@ end
         ena = ena_metrics(bal)
         ref = r_fix["coastal_marine_ena"]
 
-        @test ena.total_throughput ≈ Float64(ref["Tdot"]) atol = 1e-9
-        @test ena.total_throughflow ≈ Float64(ref["TST"]) atol = 1e-9
-        @test ena.connectance ≈ Float64(ref["C"]) atol = 1e-12
-        @test ena.link_density ≈ Float64(ref["LD"]) atol = 1e-12
-        @test ena.ami ≈ Float64(ref["AMI"]) atol = 1e-11
-        @test ena.ascendency ≈ Float64(ref["ascendency_total"]) atol = 1e-8
-        @test ena.overhead ≈ Float64(ref["overhead_total"]) atol = 1e-8
-        @test ena.capacity ≈ Float64(ref["capacity_total"]) atol = 1e-8
-        @test ena.relative_ascendency ≈ Float64(ref["ac_ratio_total"]) atol = 1e-11
-        @test ena.finn_cycling_index ≈ Float64(ref["FCI"]) atol = 1e-11
-        @test ena.finn_cycling_index_throughput ≈ Float64(ref["FCIb"]) atol = 1e-11
-        @test ena.average_path_length ≈ Float64(ref["APL"]) atol = 1e-11
-        @test ena.trophic.trophic_level ≈ Float64.(ref["TL"]) atol = 1e-11
-        @test ena.trophic.omnivory_index ≈ Float64.(ref["OI"]) atol = 1e-11
+        @test ena.total_throughput ≈ Float64(ref["Tdot"]) atol = 1.0e-9
+        @test ena.total_throughflow ≈ Float64(ref["TST"]) atol = 1.0e-9
+        @test ena.connectance ≈ Float64(ref["C"]) atol = 1.0e-12
+        @test ena.link_density ≈ Float64(ref["LD"]) atol = 1.0e-12
+        @test ena.ami ≈ Float64(ref["AMI"]) atol = 1.0e-11
+        @test ena.ascendency ≈ Float64(ref["ascendency_total"]) atol = 1.0e-8
+        @test ena.overhead ≈ Float64(ref["overhead_total"]) atol = 1.0e-8
+        @test ena.capacity ≈ Float64(ref["capacity_total"]) atol = 1.0e-8
+        @test ena.relative_ascendency ≈ Float64(ref["ac_ratio_total"]) atol = 1.0e-11
+        @test ena.finn_cycling_index ≈ Float64(ref["FCI"]) atol = 1.0e-11
+        @test ena.finn_cycling_index_throughput ≈ Float64(ref["FCIb"]) atol = 1.0e-11
+        @test ena.average_path_length ≈ Float64(ref["APL"]) atol = 1.0e-11
+        @test ena.trophic.trophic_level ≈ Float64.(ref["TL"]) atol = 1.0e-11
+        @test ena.trophic.omnivory_index ≈ Float64.(ref["OI"]) atol = 1.0e-11
 
         # Documented cannibalism finding: exact Levine (1980) TL_Z = 2.25 vs NetIndices 1.8
-        cann_net = FlowNetwork([0.0 8.0; 0.0 2.0], [10.0, 0.0], [0.0, 0.0], [2.0, 8.0];
-                               names=[:P, :Z])
+        cann_net = FlowNetwork(
+            [0.0 8.0; 0.0 2.0], [10.0, 0.0], [0.0, 0.0], [2.0, 8.0];
+            names = [:P, :Z]
+        )
         @test trophic_levels(cann_net).trophic_level ≈
-              Float64.(r_fix["cannibalism_trophind_check"]["exact_levine_TL"]) atol = 1e-12
+            Float64.(r_fix["cannibalism_trophind_check"]["exact_levine_TL"]) atol = 1.0e-12
     end
 
     @testset "R deSolve 1.42: NPZD, Loladze 2000, Standard DEB, GUTS-RED, Ecosim" begin
         # 1. Closed NPZD
         npzd_ref = r_fix["npzd_closed"]
-        sim_npzd = simulate_npzd(NPZDModel(; m_z_quad=0.05); tspan=(0.0, 100.0), dt=0.02)
+        sim_npzd = simulate_npzd(NPZDModel(; m_z_quad = 0.05); tspan = (0.0, 100.0), dt = 0.02)
         for (k, t_val) in enumerate(Float64.(npzd_ref["times"]))
-            @test _sample_at(sim_npzd.times, sim_npzd.N, t_val) ≈ Float64(npzd_ref["N"][k]) atol = 1e-5
-            @test _sample_at(sim_npzd.times, sim_npzd.P, t_val) ≈ Float64(npzd_ref["P"][k]) atol = 1e-5
-            @test _sample_at(sim_npzd.times, sim_npzd.Z, t_val) ≈ Float64(npzd_ref["Z"][k]) atol = 1e-5
-            @test _sample_at(sim_npzd.times, sim_npzd.D, t_val) ≈ Float64(npzd_ref["D"][k]) atol = 1e-5
+            @test _sample_at(sim_npzd.times, sim_npzd.N, t_val) ≈ Float64(npzd_ref["N"][k]) atol = 1.0e-5
+            @test _sample_at(sim_npzd.times, sim_npzd.P, t_val) ≈ Float64(npzd_ref["P"][k]) atol = 1.0e-5
+            @test _sample_at(sim_npzd.times, sim_npzd.Z, t_val) ≈ Float64(npzd_ref["Z"][k]) atol = 1.0e-5
+            @test _sample_at(sim_npzd.times, sim_npzd.D, t_val) ≈ Float64(npzd_ref["D"][k]) atol = 1.0e-5
         end
 
         # 2. Loladze (2000) across K = 0.4, 0.6, 1.25, 2.0
         for (key, rec) in r_fix["loladze_2000"]
             Kv = Float64(rec["K"])
-            sim_lke = simulate_loladze(LoladzeModel(; K=Kv); tspan=(0.0, 300.0), dt=0.02)
+            sim_lke = simulate_loladze(LoladzeModel(; K = Kv); tspan = (0.0, 300.0), dt = 0.02)
             # Limit-cycle K = 0.6 accumulates tiny phase drift over 300 d vs adaptive LSODA;
             # still agrees closely on all sampled points!
-            tol_lke = Kv == 0.6 ? 5e-4 : 1e-5
+            tol_lke = Kv == 0.6 ? 5.0e-4 : 1.0e-5
             for (k, t_val) in enumerate(Float64.(rec["times"]))
                 @test _sample_at(sim_lke.times, sim_lke.producer, t_val) ≈
-                      Float64(rec["x"][k]) atol = tol_lke
+                    Float64(rec["x"][k]) atol = tol_lke
                 @test _sample_at(sim_lke.times, sim_lke.grazer, t_val) ≈
-                      Float64(rec["y"][k]) atol = tol_lke
+                    Float64(rec["y"][k]) atol = tol_lke
             end
         end
 
         # 3. Standard DEB at f = 1.0 and f = 0.6
         for (key, fv) in (("f_1_0", 1.0), ("f_0_6", 0.6))
             rec = r_fix["standard_deb"][key]
-            sim_deb = simulate_deb(StandardDEB(; f=fv); tspan=(0.0, 250.0), dt=0.05)
+            sim_deb = simulate_deb(StandardDEB(; f = fv); tspan = (0.0, 250.0), dt = 0.05)
             for (k, t_val) in enumerate(Float64.(rec["times"]))
-                @test _sample_at(sim_deb.times, sim_deb.E, t_val) ≈ Float64(rec["E"][k]) rtol = 1e-4 atol = 1e-5
-                @test _sample_at(sim_deb.times, sim_deb.L, t_val) ≈ Float64(rec["L"][k]) rtol = 1e-5 atol = 1e-6
-                @test _sample_at(sim_deb.times, sim_deb.E_H, t_val) ≈ Float64(rec["E_H"][k]) rtol = 1e-4 atol = 1e-5
-                @test _sample_at(sim_deb.times, sim_deb.E_R, t_val) ≈ Float64(rec["E_R"][k]) rtol = 5e-3 atol = 1e-2
+                @test _sample_at(sim_deb.times, sim_deb.E, t_val) ≈ Float64(rec["E"][k]) rtol = 1.0e-4 atol = 1.0e-5
+                @test _sample_at(sim_deb.times, sim_deb.L, t_val) ≈ Float64(rec["L"][k]) rtol = 1.0e-5 atol = 1.0e-6
+                @test _sample_at(sim_deb.times, sim_deb.E_H, t_val) ≈ Float64(rec["E_H"][k]) rtol = 1.0e-4 atol = 1.0e-5
+                @test _sample_at(sim_deb.times, sim_deb.E_R, t_val) ≈ Float64(rec["E_R"][k]) rtol = 5.0e-3 atol = 1.0e-2
             end
         end
 
         # 4. GUTS-RED-SD & GUTS-RED-IT (constant & pulsed)
-        gsd = GUTSModel(; variant=:sd, kd=0.5, hb=0.01, bw=0.4, zw=1.0)
-        git = GUTSModel(; variant=:it, kd=0.5, hb=0.01, mw=2.0, beta=3.0)
+        gsd = GUTSModel(; variant = :sd, kd = 0.5, hb = 0.01, bw = 0.4, zw = 1.0)
+        git = GUTSModel(; variant = :it, kd = 0.5, hb = 0.01, mw = 2.0, beta = 3.0)
         sd_c = r_fix["guts_red"]["sd_constant"]
-        sim_sd_c = simulate_guts(gsd, 3.0; tspan=(0.0, 10.0), dt=0.005)
+        sim_sd_c = simulate_guts(gsd, 3.0; tspan = (0.0, 10.0), dt = 0.005)
         for (k, t_val) in enumerate(Float64.(sd_c["times"]))
             @test _sample_at(sim_sd_c.times, sim_sd_c.damage, t_val) ≈
-                  Float64(sd_c["damage"][k]) atol = 1e-5
+                Float64(sd_c["damage"][k]) atol = 1.0e-5
             @test _sample_at(sim_sd_c.times, sim_sd_c.survival, t_val) ≈
-                  Float64(sd_c["survival"][k]) atol = 1e-5
+                Float64(sd_c["survival"][k]) atol = 1.0e-5
         end
 
         pulse_c(t) = ((0.0 <= t <= 2.0) || (5.0 <= t <= 7.0)) ? 4.0 : 0.0
         sd_p = r_fix["guts_red"]["sd_pulse"]
-        sim_sd_p = simulate_guts(gsd, pulse_c; tspan=(0.0, 10.0), dt=0.01)
+        sim_sd_p = simulate_guts(gsd, pulse_c; tspan = (0.0, 10.0), dt = 0.01)
         for (k, t_val) in enumerate(Float64.(sd_p["times"]))
             @test _sample_at(sim_sd_p.times, sim_sd_p.damage, t_val) ≈
-                  Float64(sd_p["damage"][k]) atol = 1e-6
+                Float64(sd_p["damage"][k]) atol = 1.0e-6
             @test _sample_at(sim_sd_p.times, sim_sd_p.survival, t_val) ≈
-                  Float64(sd_p["survival"][k]) atol = 1e-6
+                Float64(sd_p["survival"][k]) atol = 1.0e-6
         end
         it_p = r_fix["guts_red"]["it_pulse"]
-        sim_it_p = simulate_guts(git, pulse_c; tspan=(0.0, 10.0), dt=0.01)
+        sim_it_p = simulate_guts(git, pulse_c; tspan = (0.0, 10.0), dt = 0.01)
         for (k, t_val) in enumerate(Float64.(it_p["times"]))
             @test _sample_at(sim_it_p.times, sim_it_p.max_damage, t_val) ≈
-                  Float64(it_p["max_damage"][k]) atol = 1e-6
+                Float64(it_p["max_damage"][k]) atol = 1.0e-6
             @test _sample_at(sim_it_p.times, sim_it_p.survival, t_val) ≈
-                  Float64(it_p["survival"][k]) atol = 1e-6
+                Float64(it_p["survival"][k]) atol = 1.0e-6
         end
 
         # 5. Ecosim on coastal marine web (v = 1.2 & v = 10.0, effort = [2.0, 1.5])
@@ -155,13 +167,15 @@ end
         eco_ref = r_fix["ecosim"]
         eco_ts = Float64.(eco_ref["times"])
         for (key, vv) in (("v_1_2", 1.2), ("v_10_0", 10.0))
-            sim_eco = simulate_ecosim(EcosimModel(bal; vulnerabilities=vv);
-                                      tspan=(0.0, 30.0), dt=0.01,
-                                      fleet_schedule=[2.0, 1.5])
+            sim_eco = simulate_ecosim(
+                EcosimModel(bal; vulnerabilities = vv);
+                tspan = (0.0, 30.0), dt = 0.01,
+                fleet_schedule = [2.0, 1.5]
+            )
             ref_rows = _json_matrix(eco_ref[key])
             for (k, t_val) in enumerate(eco_ts)
                 idx = argmin(abs.(sim_eco.times .- t_val))
-                @test vec(sim_eco.biomass[idx, :]) ≈ vec(ref_rows[k, :]) rtol = 1e-4 atol = 1e-5
+                @test vec(sim_eco.biomass[idx, :]) ≈ vec(ref_rows[k, :]) rtol = 1.0e-4 atol = 1.0e-5
             end
         end
     end
@@ -170,34 +184,36 @@ end
         # 1. Ecopath & L1 rebalancing LP
         eco_py = py_fix["ecopath_coastal"]
         bal = balance_ecopath(make_coastal_ecopath_model())
-        @test bal.ee ≈ Float64.(eco_py["ee"]) atol = 1e-12
-        @test bal.ge ≈ Float64.(eco_py["ge"]) atol = 1e-12
-        @test bal.respiration ≈ Float64.(eco_py["respiration"]) atol = 1e-11
-        @test bal.other_mortality ≈ Float64.(eco_py["other_mortality"]) atol = 1e-11
+        @test bal.ee ≈ Float64.(eco_py["ee"]) atol = 1.0e-12
+        @test bal.ge ≈ Float64.(eco_py["ge"]) atol = 1.0e-12
+        @test bal.respiration ≈ Float64.(eco_py["respiration"]) atol = 1.0e-11
+        @test bal.other_mortality ≈ Float64.(eco_py["other_mortality"]) atol = 1.0e-11
 
-        m_over = make_coastal_ecopath_model(; forage_landings_scale=3.0)
-        reb = rebalance_ecopath(m_over; optimizer=HiGHS.Optimizer, ee_max=0.95,
-                                min_respiration_fraction=0.05)
-        @test reb.objective_value ≈ Float64(eco_py["rebalance_lp_objective"]) atol = 1e-10
-        @test reb.balance.production[1:5] ≈ Float64.(eco_py["rebalance_lp_P"]) atol = 1e-8
-        @test reb.balance.consumption[2:5] ≈ Float64.(eco_py["rebalance_lp_Q"]) atol = 1e-8
+        m_over = make_coastal_ecopath_model(; forage_landings_scale = 3.0)
+        reb = rebalance_ecopath(
+            m_over; optimizer = HiGHS.Optimizer, ee_max = 0.95,
+            min_respiration_fraction = 0.05
+        )
+        @test reb.objective_value ≈ Float64(eco_py["rebalance_lp_objective"]) atol = 1.0e-10
+        @test reb.balance.production[1:5] ≈ Float64.(eco_py["rebalance_lp_P"]) atol = 1.0e-8
+        @test reb.balance.consumption[2:5] ≈ Float64.(eco_py["rebalance_lp_Q"]) atol = 1.0e-8
 
         # 2. Mixed Trophic Impact
         cs = make_cone_spring_network()
-        @test mixed_trophic_impact(cs; detritus_negative_feedback=true).total_impact ≈
-              _json_matrix(py_fix["mti"]["cone_spring_det_feedback_true"]) atol = 1e-11
-        @test mixed_trophic_impact(cs; detritus_negative_feedback=false).total_impact ≈
-              _json_matrix(py_fix["mti"]["cone_spring_det_feedback_false"]) atol = 1e-11
-        @test mixed_trophic_impact(bal; detritus_negative_feedback=true).total_impact ≈
-              _json_matrix(py_fix["mti"]["coastal_marine_det_feedback_true"]) atol = 1e-11
+        @test mixed_trophic_impact(cs; detritus_negative_feedback = true).total_impact ≈
+            _json_matrix(py_fix["mti"]["cone_spring_det_feedback_true"]) atol = 1.0e-11
+        @test mixed_trophic_impact(cs; detritus_negative_feedback = false).total_impact ≈
+            _json_matrix(py_fix["mti"]["cone_spring_det_feedback_false"]) atol = 1.0e-11
+        @test mixed_trophic_impact(bal; detritus_negative_feedback = true).total_impact ≈
+            _json_matrix(py_fix["mti"]["coastal_marine_det_feedback_true"]) atol = 1.0e-11
 
         # 3. Ecosim zero-drift & Jacobian via ForwardDiff vs Python central finite difference
-        em_v2 = EcosimModel(bal; vulnerabilities=2.0)
+        em_v2 = EcosimModel(bal; vulnerabilities = 2.0)
         J_ad = ResilienceCore.operator(ResilienceCore.linearise(em_v2))
         J_py = _json_matrix(py_fix["ecosim_equilibrium"]["jacobian_v2"])
-        @test J_ad ≈ J_py atol = 1e-6 rtol = 1e-6
+        @test J_ad ≈ J_py atol = 1.0e-6 rtol = 1.0e-6
         @test -ResilienceCore.resilience(ResilienceCore.linearise(em_v2)) ≈
-              Float64(py_fix["ecosim_equilibrium"]["spectral_abscissa_v2"]) atol = 1e-6
+            Float64(py_fix["ecosim_equilibrium"]["spectral_abscissa_v2"]) atol = 1.0e-6
 
         # 4. Weitzman declining discount rates & natural capital NPV
         w_py = py_fix["weitzman"]
@@ -205,30 +221,40 @@ end
         weights = Float64.(w_py["weights"])
         for (k, t) in enumerate(Float64.(w_py["horizons"]))
             wd = weitzman_discount(rates, weights, t)
-            @test wd.factor ≈ Float64(w_py["factors"][k]) atol = 1e-13
-            @test wd.forward_rate ≈ Float64(w_py["forward_rates"][k]) atol = 1e-13
-            @test wd.average_rate ≈ Float64(w_py["average_rates"][k]) atol = 1e-13
+            @test wd.factor ≈ Float64(w_py["factors"][k]) atol = 1.0e-13
+            @test wd.forward_rate ≈ Float64(w_py["forward_rates"][k]) atol = 1.0e-13
+            @test wd.average_rate ≈ Float64(w_py["average_rates"][k]) atol = 1.0e-13
         end
         ts = collect(0.0:1.0:100.0)
-        acc = EcosystemServiceAccount([EcosystemServiceFlow(:fisheries, :provisioning, ts,
-                                                            fill(12.0, length(ts))),
-                                       EcosystemServiceFlow(:blue_carbon, :regulating, ts,
-                                                            4.0 .+ 0.12 .* ts),
-                                       EcosystemServiceFlow(:storm_prot, :regulating, ts,
-                                                            8.0 .*
-                                                            (1.0 .- exp.(-0.08 .* ts)))])
+        acc = EcosystemServiceAccount(
+            [
+                EcosystemServiceFlow(
+                    :fisheries, :provisioning, ts,
+                    fill(12.0, length(ts))
+                ),
+                EcosystemServiceFlow(
+                    :blue_carbon, :regulating, ts,
+                    4.0 .+ 0.12 .* ts
+                ),
+                EcosystemServiceFlow(
+                    :storm_prot, :regulating, ts,
+                    8.0 .*
+                        (1.0 .- exp.(-0.08 .* ts))
+                ),
+            ]
+        )
         @test natural_capital_npv(acc, 0.0325).total_npv ≈
-              Float64(w_py["npv_constant_00325"]) atol = 1e-10
+            Float64(w_py["npv_constant_00325"]) atol = 1.0e-10
         @test natural_capital_npv(acc, WeitzmanSchedule(rates, weights)).total_npv ≈
-              Float64(w_py["npv_weitzman"]) atol = 1e-10
+            Float64(w_py["npv_weitzman"]) atol = 1.0e-10
 
         # 5. GUTS LC50(t) vs Python scipy.optimize.brentq
         lc_py = py_fix["guts_lc50"]
-        gsd = GUTSModel(; variant=:sd, kd=0.5, hb=0.01, bw=0.4, zw=1.0)
-        git = GUTSModel(; variant=:it, kd=0.5, hb=0.01, mw=2.0, beta=3.0)
+        gsd = GUTSModel(; variant = :sd, kd = 0.5, hb = 0.01, bw = 0.4, zw = 1.0)
+        git = GUTSModel(; variant = :it, kd = 0.5, hb = 0.01, mw = 2.0, beta = 3.0)
         for (k, t) in enumerate(Float64.(lc_py["times"]))
-            @test guts_lc50(gsd, t) ≈ Float64(lc_py["lc50_sd"][k]) atol = 1e-11
-            @test guts_lc50(git, t) ≈ Float64(lc_py["lc50_it"][k]) atol = 1e-12
+            @test guts_lc50(gsd, t) ≈ Float64(lc_py["lc50_sd"][k]) atol = 1.0e-11
+            @test guts_lc50(git, t) ≈ Float64(lc_py["lc50_it"][k]) atol = 1.0e-12
         end
     end
 end

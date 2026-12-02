@@ -48,11 +48,13 @@ struct StandardDEB
     kappa_R::Float64
     initial_state::Vector{Float64}
 
-    function StandardDEB(; p_Am::Real=22.5, v::Real=0.02, kappa::Real=0.8,
-                         p_M::Real=18.0, E_G::Real=2800.0, k_J::Real=0.002,
-                         E_Hb::Real=0.275, E_Hp::Real=50.0, f::Real=1.0,
-                         kappa_R::Real=0.95,
-                         initial_state::Union{Nothing,AbstractVector{<:Real}}=nothing)
+    function StandardDEB(;
+            p_Am::Real = 22.5, v::Real = 0.02, kappa::Real = 0.8,
+            p_M::Real = 18.0, E_G::Real = 2800.0, k_J::Real = 0.002,
+            E_Hb::Real = 0.275, E_Hp::Real = 50.0, f::Real = 1.0,
+            kappa_R::Real = 0.95,
+            initial_state::Union{Nothing, AbstractVector{<:Real}} = nothing
+        )
         pos_vals = (p_Am, v, p_M, E_G, E_Hb, E_Hp)
         all(x -> isfinite(x) && x > 0.0, pos_vals) ||
             throw(ArgumentError("p_Am, v, p_M, E_G, E_Hb, and E_Hp must be positive and finite"))
@@ -80,14 +82,18 @@ struct StandardDEB
             Float64[E0, L0, Float64(E_Hb), 0.0]
         else
             vec = Float64.(initial_state)
-            (length(vec) == 4 && all(isfinite, vec) && vec[1] >= 0.0 && vec[2] > 0.0 &&
-             vec[3] >= 0.0 && vec[4] >= 0.0) ||
+            (
+                length(vec) == 4 && all(isfinite, vec) && vec[1] >= 0.0 && vec[2] > 0.0 &&
+                    vec[3] >= 0.0 && vec[4] >= 0.0
+            ) ||
                 throw(ArgumentError("initial_state must be [E0 >= 0, L0 > 0, E_H0 >= 0, E_R0 >= 0]"))
             vec
         end
 
-        return new(pAm_f, v_f, kap_f, pM_f, Float64(E_G), Float64(k_J), Float64(E_Hb),
-                   Float64(E_Hp), Float64(f), Float64(kappa_R), u0)
+        return new(
+            pAm_f, v_f, kap_f, pM_f, Float64(E_G), Float64(k_J), Float64(E_Hb),
+            Float64(E_Hp), Float64(f), Float64(kappa_R), u0
+        )
     end
 end
 
@@ -103,7 +109,7 @@ Compute Kooijman (2010) compound DEB parameters at scaled functional response `f
 - `r_B = k_M / (3 * (1 + f / g))`: von Bertalanffy growth rate (`d⁻¹`),
 - `L_inf = f * L_m`: asymptotic structural length (`cm`).
 """
-function deb_compound_parameters(model::StandardDEB; f::Real=model.f)
+function deb_compound_parameters(model::StandardDEB; f::Real = model.f)
     ff = Float64(f)
     E_m = model.p_Am / model.v
     L_m = model.kappa * model.p_Am / model.p_M
@@ -122,13 +128,15 @@ Compute the instantaneous DEB energy fluxes `(; p_A, p_C, p_S, p_G, p_J, p_R)` a
 reproductive net fluxes, exact kappa-rule energy conservation holds:
 `p_C == (p_S + p_G) + (p_J + p_R)`.
 """
-function deb_fluxes(model::StandardDEB, u::AbstractVector{T}, t::Real=0.0;
-                    f::Real=model.f) where {T<:Real}
+function deb_fluxes(
+        model::StandardDEB, u::AbstractVector{T}, t::Real = 0.0;
+        f::Real = model.f
+    ) where {T <: Real}
     _ = t
     length(u) == 4 || throw(ArgumentError("DEB state must have length 4, got $(length(u))"))
     E, L, E_H, _ = u[1], u[2], u[3], u[4]
     RT = promote_type(T, Float64)
-    L_safe = L > RT(1e-12) ? L : RT(1e-12)
+    L_safe = L > RT(1.0e-12) ? L : RT(1.0e-12)
     L2 = L_safe * L_safe
     L3 = L2 * L_safe
 
@@ -136,7 +144,7 @@ function deb_fluxes(model::StandardDEB, u::AbstractVector{T}, t::Real=0.0;
     p_A = E_H >= model.E_Hb ? RT(f) * model.p_Am * L2 : zero(RT)
     # Exact Kooijman (2010) mobilisation flux p_C = E * (E_G * v * L^2 + p_M * L^3) / (E_G * L^3 + kappa * E).
     p_C = E * (model.E_G * model.v * L2 + model.p_M * L3) /
-          (model.E_G * L3 + model.kappa * E)
+        (model.E_G * L3 + model.kappa * E)
     p_S = model.p_M * L3
     p_G = max(zero(RT), model.kappa * p_C - p_S)
     E_H_eff = E_H < model.E_Hp ? E_H : RT(model.E_Hp)
@@ -150,11 +158,13 @@ end
 
 Evaluate the Standard DEB time derivative `du/dt = [dE, dL, dE_H, dE_R]`.
 """
-function deb_rhs(model::StandardDEB, u::AbstractVector{T}, t::Real=0.0;
-                 f::Real=model.f) where {T<:Real}
+function deb_rhs(
+        model::StandardDEB, u::AbstractVector{T}, t::Real = 0.0;
+        f::Real = model.f
+    ) where {T <: Real}
     fl = deb_fluxes(model, u, t; f)
     RT = promote_type(T, Float64)
-    L_safe = u[2] > RT(1e-12) ? u[2] : RT(1e-12)
+    L_safe = u[2] > RT(1.0e-12) ? u[2] : RT(1.0e-12)
     dE = fl.p_A - fl.p_C
     dL = fl.p_G / (3.0 * model.E_G * L_safe * L_safe)
     p_R_pos = max(zero(RT), fl.p_R)
@@ -192,7 +202,7 @@ struct DEBSimulation
     E_R::Vector{Float64}
     scaled_reserve::Vector{Float64}
     reproduction_rate::Vector{Float64}
-    puberty_time::Union{Nothing,Float64}
+    puberty_time::Union{Nothing, Float64}
 end
 
 function _eval_deb_food(food_forcing, default_f::Float64, t::Float64)
@@ -208,19 +218,23 @@ end
 Integrate `model` over `tspan` via fixed-step 4th-order Runge–Kutta (RK4), optionally with
 a time-varying scaled functional response `food_forcing(t) ∈ [0, 1]`.
 """
-function simulate_deb(model::StandardDEB;
-                      tspan::Tuple{Real,Real}=(0.0, 300.0),
-                      dt::Real=0.1,
-                      u0::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                      food_forcing=nothing)
+function simulate_deb(
+        model::StandardDEB;
+        tspan::Tuple{Real, Real} = (0.0, 300.0),
+        dt::Real = 0.1,
+        u0::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        food_forcing = nothing
+    )
     t0, tf = Float64(tspan[1]), Float64(tspan[2])
     tf > t0 || throw(ArgumentError("tspan must satisfy t1 > t0, got $tspan"))
     dt_f = Float64(dt)
     (isfinite(dt_f) && dt_f > 0.0) || throw(ArgumentError("dt must be positive, got $dt"))
 
     u = u0 === nothing ? copy(model.initial_state) : Float64.(u0)
-    (length(u) == 4 && all(isfinite, u) && u[1] >= 0.0 && u[2] > 0.0 &&
-     u[3] >= 0.0 && u[4] >= 0.0) ||
+    (
+        length(u) == 4 && all(isfinite, u) && u[1] >= 0.0 && u[2] > 0.0 &&
+            u[3] >= 0.0 && u[4] >= 0.0
+    ) ||
         throw(ArgumentError("u0 must be [E0 >= 0, L0 > 0, E_H0 >= 0, E_R0 >= 0]"))
 
     cp = deb_compound_parameters(model)
@@ -241,37 +255,47 @@ function simulate_deb(model::StandardDEB;
     Ev[1], Lv[1], EHv[1], ERv[1] = u[1], u[2], u[3], u[4]
     ev[1] = u[1] / (E_m * u[2]^3)
     f0 = _eval_deb_food(food_forcing, model.f, t)
-    fl0 = deb_fluxes(model, u, t; f=f0)
+    fl0 = deb_fluxes(model, u, t; f = f0)
     rrv[1] = u[3] >= model.E_Hp ? model.kappa_R * max(0.0, fl0.p_R) : 0.0
     pub_time = u[3] >= model.E_Hp ? t : nothing
 
     for step in 1:n_steps
         f1 = _eval_deb_food(food_forcing, model.f, t)
-        k1 = deb_rhs(model, u, t; f=f1)
-        u2 = [max(0.0, u[1] + 0.5 * h * k1[1]), max(1e-12, u[2] + 0.5 * h * k1[2]),
-              min(model.E_Hp, max(0.0, u[3] + 0.5 * h * k1[3])),
-              max(0.0, u[4] + 0.5 * h * k1[4])]
+        k1 = deb_rhs(model, u, t; f = f1)
+        u2 = [
+            max(0.0, u[1] + 0.5 * h * k1[1]), max(1.0e-12, u[2] + 0.5 * h * k1[2]),
+            min(model.E_Hp, max(0.0, u[3] + 0.5 * h * k1[3])),
+            max(0.0, u[4] + 0.5 * h * k1[4]),
+        ]
         f2 = _eval_deb_food(food_forcing, model.f, t + 0.5 * h)
-        k2 = deb_rhs(model, u2, t + 0.5 * h; f=f2)
-        u3 = [max(0.0, u[1] + 0.5 * h * k2[1]), max(1e-12, u[2] + 0.5 * h * k2[2]),
-              min(model.E_Hp, max(0.0, u[3] + 0.5 * h * k2[3])),
-              max(0.0, u[4] + 0.5 * h * k2[4])]
-        k3 = deb_rhs(model, u3, t + 0.5 * h; f=f2)
-        u4 = [max(0.0, u[1] + h * k3[1]), max(1e-12, u[2] + h * k3[2]),
-              min(model.E_Hp, max(0.0, u[3] + h * k3[3])),
-              max(0.0, u[4] + h * k3[4])]
+        k2 = deb_rhs(model, u2, t + 0.5 * h; f = f2)
+        u3 = [
+            max(0.0, u[1] + 0.5 * h * k2[1]), max(1.0e-12, u[2] + 0.5 * h * k2[2]),
+            min(model.E_Hp, max(0.0, u[3] + 0.5 * h * k2[3])),
+            max(0.0, u[4] + 0.5 * h * k2[4]),
+        ]
+        k3 = deb_rhs(model, u3, t + 0.5 * h; f = f2)
+        u4 = [
+            max(0.0, u[1] + h * k3[1]), max(1.0e-12, u[2] + h * k3[2]),
+            min(model.E_Hp, max(0.0, u[3] + h * k3[3])),
+            max(0.0, u[4] + h * k3[4]),
+        ]
         f4 = _eval_deb_food(food_forcing, model.f, t + h)
-        k4 = deb_rhs(model, u4, t + h; f=f4)
-        u = [max(0.0, u[1] + (h / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1])),
-             max(1e-12, u[2] + (h / 6.0) * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2])),
-             min(model.E_Hp,
-                 max(0.0, u[3] + (h / 6.0) * (k1[3] + 2.0 * k2[3] + 2.0 * k3[3] + k4[3]))),
-             max(0.0, u[4] + (h / 6.0) * (k1[4] + 2.0 * k2[4] + 2.0 * k3[4] + k4[4]))]
+        k4 = deb_rhs(model, u4, t + h; f = f4)
+        u = [
+            max(0.0, u[1] + (h / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1])),
+            max(1.0e-12, u[2] + (h / 6.0) * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2])),
+            min(
+                model.E_Hp,
+                max(0.0, u[3] + (h / 6.0) * (k1[3] + 2.0 * k2[3] + 2.0 * k3[3] + k4[3]))
+            ),
+            max(0.0, u[4] + (h / 6.0) * (k1[4] + 2.0 * k2[4] + 2.0 * k3[4] + k4[4])),
+        ]
         t = t0 + step * h
         times[step + 1] = t
         Ev[step + 1], Lv[step + 1], EHv[step + 1], ERv[step + 1] = u[1], u[2], u[3], u[4]
         ev[step + 1] = u[1] / (E_m * u[2]^3)
-        fl = deb_fluxes(model, u, t; f=f4)
+        fl = deb_fluxes(model, u, t; f = f4)
         rrv[step + 1] = u[3] >= model.E_Hp ? model.kappa_R * max(0.0, fl.p_R) : 0.0
         if pub_time === nothing && u[3] >= model.E_Hp
             pub_time = t
@@ -326,9 +350,11 @@ struct GUTSModel
     beta::Float64
     default_concentration::Float64
 
-    function GUTSModel(; variant::Symbol=:sd, kd::Real=0.5, hb::Real=0.01,
-                       bw::Real=0.4, zw::Real=1.0, mw::Real=2.0, beta::Real=3.0,
-                       default_concentration::Real=0.0)
+    function GUTSModel(;
+            variant::Symbol = :sd, kd::Real = 0.5, hb::Real = 0.01,
+            bw::Real = 0.4, zw::Real = 1.0, mw::Real = 2.0, beta::Real = 3.0,
+            default_concentration::Real = 0.0
+        )
         variant in _VALID_GUTS_VARIANTS ||
             throw(ArgumentError("GUTS variant must be :sd or :it, got :$variant"))
         (isfinite(kd) && kd > 0.0) ||
@@ -345,8 +371,10 @@ struct GUTSModel
             throw(ArgumentError("beta must be positive and finite, got $beta"))
         (isfinite(default_concentration) && default_concentration >= 0.0) ||
             throw(ArgumentError("default_concentration must be nonnegative, got $default_concentration"))
-        return new(variant, Float64(kd), Float64(hb), Float64(bw), Float64(zw),
-                   Float64(mw), Float64(beta), Float64(default_concentration))
+        return new(
+            variant, Float64(kd), Float64(hb), Float64(bw), Float64(zw),
+            Float64(mw), Float64(beta), Float64(default_concentration)
+        )
     end
 end
 
@@ -363,8 +391,10 @@ Evaluate the GUTS-RED ODE right-hand side for state `u = [D_w, H]` (scaled inter
 `D_w` and cumulative hazard `H`). For `:it`, `dH/dt = hb` tracks background hazard while
 survival applies the log-logistic individual-tolerance factor to `max_{τ <= t} D_w(τ)`.
 """
-function guts_rhs(model::GUTSModel, u::AbstractVector{T}, t::Real=0.0;
-                  concentration=model.default_concentration) where {T<:Real}
+function guts_rhs(
+        model::GUTSModel, u::AbstractVector{T}, t::Real = 0.0;
+        concentration = model.default_concentration
+    ) where {T <: Real}
     length(u) == 2 ||
         throw(ArgumentError("GUTS state must have length 2 [D_w, H], got $(length(u))"))
     RT = promote_type(T, Float64)
@@ -401,8 +431,10 @@ function guts_survival_analytical(model::GUTSModel, concentration::Real, t::Real
         if tf <= tz
             return exp(-hb * tf)
         end
-        h_tox = model.bw * ((C - model.zw) * (tf - tz) +
-                            (C * exp(-kd * tf) - (C - model.zw)) / kd)
+        h_tox = model.bw * (
+            (C - model.zw) * (tf - tz) +
+                (C * exp(-kd * tf) - (C - model.zw)) / kd
+        )
         return exp(-(hb * tf + max(0.0, h_tox)))
     else
         dw = C * (1.0 - exp(-kd * tf))
@@ -442,9 +474,11 @@ end
 Integrate `model` under constant or time-varying exposure `concentration` (`Real` or
 callable `C(t)`) over `tspan` via fixed-step 4th-order Runge–Kutta (RK4).
 """
-function simulate_guts(model::GUTSModel, concentration=model.default_concentration;
-                       tspan::Tuple{Real,Real}=(0.0, 10.0),
-                       dt::Real=0.01)
+function simulate_guts(
+        model::GUTSModel, concentration = model.default_concentration;
+        tspan::Tuple{Real, Real} = (0.0, 10.0),
+        dt::Real = 0.01
+    )
     t0, tf = Float64(tspan[1]), Float64(tspan[2])
     tf > t0 || throw(ArgumentError("tspan must satisfy t1 > t0, got $tspan"))
     dt_f = Float64(dt)
@@ -498,12 +532,16 @@ function simulate_guts(model::GUTSModel, concentration=model.default_concentrati
     return GUTSSimulation(model, times, cw_v, dw_v, mw_v, hz_v, sv_v)
 end
 
-function _guts_sd_excess(model::GUTSModel, tf::Float64, c_low::Float64,
-                         target_H::Float64, C::Float64)
+function _guts_sd_excess(
+        model::GUTSModel, tf::Float64, c_low::Float64,
+        target_H::Float64, C::Float64
+    )
     C <= c_low && return -target_H
     tz = model.zw == 0.0 ? 0.0 : -log(1.0 - model.zw / C) / model.kd
-    htox = model.bw * ((C - model.zw) * (tf - tz) +
-                       (C * exp(-model.kd * tf) - (C - model.zw)) / model.kd)
+    htox = model.bw * (
+        (C - model.zw) * (tf - tz) +
+            (C * exp(-model.kd * tf) - (C - model.zw)) / model.kd
+    )
     return htox - target_H
 end
 
@@ -519,7 +557,7 @@ Compute the exact lethal concentration `LC_x(t)` (default `LC50(t)` at
 - For `:sd` (GUTS-RED-SD), exact monotone root of the analytical toxic hazard equation
   `H_tox(C, t) = -log(p)`.
 """
-function guts_lc50(model::GUTSModel, t::Real; survival_fraction::Real=0.5)
+function guts_lc50(model::GUTSModel, t::Real; survival_fraction::Real = 0.5)
     tf = Float64(t)
     p = Float64(survival_fraction)
     (isfinite(tf) && tf > 0.0) ||
@@ -539,6 +577,8 @@ function guts_lc50(model::GUTSModel, t::Real; survival_fraction::Real=0.5)
     while _guts_sd_excess(model, tf, c_low, target_H, c_high) < 0.0
         c_high *= 2.0
     end
-    return _bisect_root(C -> _guts_sd_excess(model, tf, c_low, target_H, C), c_low,
-                        c_high; tol=1e-13, maxiter=140)
+    return _bisect_root(
+        C -> _guts_sd_excess(model, tf, c_low, target_H, C), c_low,
+        c_high; tol = 1.0e-13, maxiter = 140
+    )
 end

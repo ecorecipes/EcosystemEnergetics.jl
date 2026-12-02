@@ -12,7 +12,7 @@
 Constant exponential discount factor `exp(-r * t)` (continuous, default) or
 `(1 + r)^(-t)` (when `discrete = true`) at horizon `t >= 0`.
 """
-function constant_discount(r::Real, t::Real; discrete::Bool=false)
+function constant_discount(r::Real, t::Real; discrete::Bool = false)
     rf, tf = Float64(r), Float64(t)
     (isfinite(rf) && isfinite(tf) && tf >= 0.0) ||
         throw(ArgumentError("r must be finite and t >= 0, got r=$r, t=$t"))
@@ -65,8 +65,10 @@ function ramsey_discount(delta::Real, eta::Real, g::Real, t::Real)
     return constant_discount(ramsey_rate(delta, eta, g), t)
 end
 
-function _normalise_weitzman_inputs(rates::AbstractVector{<:Real},
-                                    weights::AbstractVector{<:Real})
+function _normalise_weitzman_inputs(
+        rates::AbstractVector{<:Real},
+        weights::AbstractVector{<:Real}
+    )
     isempty(rates) && throw(ArgumentError("rates must not be empty"))
     length(rates) == length(weights) ||
         throw(ArgumentError("rates (length $(length(rates))) and weights (length $(length(weights))) must match"))
@@ -114,9 +116,11 @@ across persistent uncertain discount rates `rates` with probabilities `weights` 
 automatically). Uses log-sum-exp shifting by `r_min = minimum(r_k)` so `forward_rate` and
 `average_rate` remain accurate without underflow even at millennial horizons `t >= 1000`.
 """
-function weitzman_discount(rates::AbstractVector{<:Real},
-                           weights::AbstractVector{<:Real},
-                           t::Real)
+function weitzman_discount(
+        rates::AbstractVector{<:Real},
+        weights::AbstractVector{<:Real},
+        t::Real
+    )
     tf = Float64(t)
     (isfinite(tf) && tf >= 0.0) ||
         throw(ArgumentError("horizon t must be finite and nonnegative, got $t"))
@@ -158,8 +162,10 @@ struct ConstantDiscountSchedule <: AbstractDiscountSchedule
     rate::Float64
     discrete::Bool
     name::Symbol
-    function ConstantDiscountSchedule(rate::Real; discrete::Bool=false,
-                                      name::Union{Symbol,AbstractString}=:constant)
+    function ConstantDiscountSchedule(
+            rate::Real; discrete::Bool = false,
+            name::Union{Symbol, AbstractString} = :constant
+        )
         rf = Float64(rate)
         isfinite(rf) || throw(ArgumentError("rate must be finite, got $rate"))
         discrete && rf <= -1.0 &&
@@ -167,7 +173,7 @@ struct ConstantDiscountSchedule <: AbstractDiscountSchedule
         return new(rf, discrete, Symbol(name))
     end
 end
-(s::ConstantDiscountSchedule)(t::Real) = constant_discount(s.rate, t; discrete=s.discrete)
+(s::ConstantDiscountSchedule)(t::Real) = constant_discount(s.rate, t; discrete = s.discrete)
 
 """
     HyperbolicDiscountSchedule(rate, curvature; name = :hyperbolic)
@@ -178,8 +184,10 @@ struct HyperbolicDiscountSchedule <: AbstractDiscountSchedule
     rate::Float64
     curvature::Float64
     name::Symbol
-    function HyperbolicDiscountSchedule(rate::Real, curvature::Real;
-                                        name::Union{Symbol,AbstractString}=:hyperbolic)
+    function HyperbolicDiscountSchedule(
+            rate::Real, curvature::Real;
+            name::Union{Symbol, AbstractString} = :hyperbolic
+        )
         rf, kf = Float64(rate), Float64(curvature)
         (isfinite(rf) && rf >= 0.0 && isfinite(kf) && kf >= 0.0) ||
             throw(ArgumentError("rate and curvature must be finite and nonnegative"))
@@ -198,8 +206,10 @@ struct RamseyDiscountSchedule <: AbstractDiscountSchedule
     eta::Float64
     g::Float64
     name::Symbol
-    function RamseyDiscountSchedule(delta::Real, eta::Real, g::Real;
-                                    name::Union{Symbol,AbstractString}=:ramsey)
+    function RamseyDiscountSchedule(
+            delta::Real, eta::Real, g::Real;
+            name::Union{Symbol, AbstractString} = :ramsey
+        )
         ramsey_rate(delta, eta, g)
         return new(Float64(delta), Float64(eta), Float64(g), Symbol(name))
     end
@@ -216,9 +226,11 @@ struct WeitzmanSchedule <: AbstractDiscountSchedule
     rates::Vector{Float64}
     weights::Vector{Float64}
     name::Symbol
-    function WeitzmanSchedule(rates::AbstractVector{<:Real},
-                              weights::AbstractVector{<:Real};
-                              name::Union{Symbol,AbstractString}=:weitzman)
+    function WeitzmanSchedule(
+            rates::AbstractVector{<:Real},
+            weights::AbstractVector{<:Real};
+            name::Union{Symbol, AbstractString} = :weitzman
+        )
         rs, ws = _normalise_weitzman_inputs(rates, weights)
         return new(rs, ws, Symbol(name))
     end
@@ -249,11 +261,13 @@ struct EcosystemServiceFlow
     values::Vector{Float64}
     unit::String
 
-    function EcosystemServiceFlow(name::Union{Symbol,AbstractString},
-                                  category::Symbol,
-                                  times::AbstractVector{<:Real},
-                                  values::AbstractVector{<:Real};
-                                  unit::AbstractString="units/yr")
+    function EcosystemServiceFlow(
+            name::Union{Symbol, AbstractString},
+            category::Symbol,
+            times::AbstractVector{<:Real},
+            values::AbstractVector{<:Real};
+            unit::AbstractString = "units/yr"
+        )
         category in _VALID_SERVICE_CATEGORIES ||
             throw(ArgumentError("service category must be one of $_VALID_SERVICE_CATEGORIES, got :$category"))
         ts = Float64.(times)
@@ -284,8 +298,10 @@ struct EcosystemServiceAccount
     flows::Vector{EcosystemServiceFlow}
     times::Vector{Float64}
 
-    function EcosystemServiceAccount(flows::AbstractVector{EcosystemServiceFlow};
-                                     name::Union{Symbol,AbstractString}=:ecosystem_account)
+    function EcosystemServiceAccount(
+            flows::AbstractVector{EcosystemServiceFlow};
+            name::Union{Symbol, AbstractString} = :ecosystem_account
+        )
         fs = collect(EcosystemServiceFlow, flows)
         isempty(fs) &&
             throw(ArgumentError("EcosystemServiceAccount requires at least one EcosystemServiceFlow"))
@@ -325,15 +341,17 @@ struct NaturalCapitalValuation
     service_names::Vector{Symbol}
     categories::Vector{Symbol}
     service_npvs::Vector{Float64}
-    category_npvs::Dict{Symbol,Float64}
+    category_npvs::Dict{Symbol, Float64}
     total_npv::Float64
     times::Vector{Float64}
     discount_factors::Vector{Float64}
     discounted_flows::Matrix{Float64}
 end
 
-function _integrate_flow(times::Vector{Float64}, y::AbstractVector{Float64},
-                         quadrature::Symbol)
+function _integrate_flow(
+        times::Vector{Float64}, y::AbstractVector{Float64},
+        quadrature::Symbol
+    )
     n = length(times)
     if quadrature === :discrete || n == 1
         return sum(y)
@@ -363,13 +381,15 @@ supporting ecosystem service streams in `account` under `schedule`, where `sched
 Use `quadrature = :trapezoidal` (default) for continuous-time flow integrals or
 `quadrature = :discrete` for discrete annual sums.
 """
-function natural_capital_npv(account::EcosystemServiceAccount, schedule;
-                             quadrature::Symbol=:trapezoidal)
+function natural_capital_npv(
+        account::EcosystemServiceAccount, schedule;
+        quadrature::Symbol = :trapezoidal
+    )
     quadrature in (:trapezoidal, :discrete) ||
         throw(ArgumentError("quadrature must be :trapezoidal or :discrete, got :$quadrature"))
     sched_fn, sched_name = if schedule isa Real
         s = ConstantDiscountSchedule(schedule)
-        (s, Symbol("constant_", round(Float64(schedule); digits=4)))
+        (s, Symbol("constant_", round(Float64(schedule); digits = 4)))
     elseif schedule isa AbstractDiscountSchedule
         (schedule, schedule.name)
     else
@@ -387,7 +407,7 @@ function natural_capital_npv(account::EcosystemServiceAccount, schedule;
     snames = Vector{Symbol}(undef, ns)
     cats = Vector{Symbol}(undef, ns)
     s_npvs = Vector{Float64}(undef, ns)
-    cat_npvs = Dict{Symbol,Float64}(c => 0.0 for c in _VALID_SERVICE_CATEGORIES)
+    cat_npvs = Dict{Symbol, Float64}(c => 0.0 for c in _VALID_SERVICE_CATEGORIES)
 
     for j in 1:ns
         fl = account.flows[j]
@@ -401,6 +421,8 @@ function natural_capital_npv(account::EcosystemServiceAccount, schedule;
         cat_npvs[fl.category] += npv_j
     end
 
-    return NaturalCapitalValuation(account.name, sched_name, snames, cats, s_npvs,
-                                   cat_npvs, sum(s_npvs), copy(ts), dfs, disc_mat)
+    return NaturalCapitalValuation(
+        account.name, sched_name, snames, cats, s_npvs,
+        cat_npvs, sum(s_npvs), copy(ts), dfs, disc_mat
+    )
 end

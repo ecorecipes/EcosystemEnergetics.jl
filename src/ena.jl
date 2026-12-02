@@ -34,12 +34,14 @@ struct FlowNetwork
     respirations::Vector{Float64}
     living::Vector{Bool}
 
-    function FlowNetwork(flows::AbstractMatrix{<:Real},
-                         inputs::AbstractVector{<:Real},
-                         exports::AbstractVector{<:Real},
-                         respirations::AbstractVector{<:Real};
-                         names::Union{Nothing,AbstractVector}=nothing,
-                         living::Union{Nothing,AbstractVector{Bool}}=nothing)
+    function FlowNetwork(
+            flows::AbstractMatrix{<:Real},
+            inputs::AbstractVector{<:Real},
+            exports::AbstractVector{<:Real},
+            respirations::AbstractVector{<:Real};
+            names::Union{Nothing, AbstractVector} = nothing,
+            living::Union{Nothing, AbstractVector{Bool}} = nothing
+        )
         n = size(flows, 1)
         (n >= 1 && size(flows, 2) == n) ||
             throw(ArgumentError("flows must be a non-empty square matrix, got size $(size(flows))"))
@@ -80,8 +82,10 @@ end
 
 function FlowNetwork(balance::EcopathBalance)
     liv = Bool[r !== :detritus for r in balance.roles]
-    return FlowNetwork(balance.flows, balance.inputs, balance.exports, balance.respiration;
-                       names=balance.names, living=liv)
+    return FlowNetwork(
+        balance.flows, balance.inputs, balance.exports, balance.respiration;
+        names = balance.names, living = liv
+    )
 end
 
 """
@@ -114,7 +118,7 @@ end
 
 Return `true` when every compartment in `net` satisfies `|inflow_i - outflow_i| <= atol`.
 """
-function is_balanced(net::FlowNetwork; atol::Real=1e-8)
+function is_balanced(net::FlowNetwork; atol::Real = 1.0e-8)
     return maximum(abs, flow_balance_residuals(net)) <= Float64(atol)
 end
 
@@ -165,7 +169,7 @@ function trophic_levels(net::FlowNetwork)
         end
     end
     A = Matrix{Float64}(I, n, n) - P
-    F = lu(A; check=false)
+    F = lu(A; check = false)
     issuccess(F) ||
         throw(MassBalanceError("trophic diet matrix (I - P) is singular; cannot resolve trophic levels"))
     tl = F \ ones(Float64, n)
@@ -224,14 +228,18 @@ Construct the Ulanowicz (1986, 1995) canonical Lindeman spine aggregating a food
 discrete trophic levels `I, II, ..., m` so that every compartment's activity distribution
 satisfies `∑_k A[k, i] = 1` and `∑_k k * A[k, i] = TL_i`.
 """
-function lindeman_spine(net::FlowNetwork; max_levels::Integer=12, tol::Real=1e-10)
+function lindeman_spine(net::FlowNetwork; max_levels::Integer = 12, tol::Real = 1.0e-10)
     max_levels >= 1 || throw(ArgumentError("max_levels must be >= 1, got $max_levels"))
     n = n_compartments(net)
     ts = trophic_levels(net)
     P = ts.diet_fractions
-    T_i = Float64[max(net.inputs[i] + sum(view(net.flows, :, i)),
-                      net.exports[i] + net.respirations[i] + sum(view(net.flows, i, :)))
-                  for i in 1:n]
+    T_i = Float64[
+        max(
+            net.inputs[i] + sum(view(net.flows, :, i)),
+            net.exports[i] + net.respirations[i] + sum(view(net.flows, i, :))
+        )
+            for i in 1:n
+    ]
 
     # Basal level-1 indicator: primary producers (zero internal feeding) and detritus.
     v = zeros(Float64, n)
@@ -257,7 +265,7 @@ function lindeman_spine(net::FlowNetwork; max_levels::Integer=12, tol::Real=1e-1
     # Ensure exact column normalisation if truncated at max_levels.
     for i in 1:n
         cs = sum(view(A, :, i))
-        if cs > 0.0 && abs(cs - 1.0) > 1e-14
+        if cs > 0.0 && abs(cs - 1.0) > 1.0e-14
             A[:, i] ./= cs
         end
     end
@@ -382,7 +390,7 @@ trophic levels, and the canonical Lindeman spine.
 With the default `base = 2.0` (bits), all quantities match R `NetIndices` (`GenInd`,
 `UncInd`, `AscInd`, `PathInd`, `TrophInd`).
 """
-function ena_metrics(net::FlowNetwork; base::Real=2.0)
+function ena_metrics(net::FlowNetwork; base::Real = 2.0)
     b_f = Float64(base)
     (isfinite(b_f) && b_f > 1.0) ||
         throw(ArgumentError("logarithm base must be > 1, got $base"))
@@ -464,7 +472,7 @@ function ena_metrics(net::FlowNetwork; base::Real=2.0)
         end
     end
     IG = Matrix{Float64}(I, n, n) - G
-    F_lu = lu(IG; check=false)
+    F_lu = lu(IG; check = false)
     issuccess(F_lu) ||
         throw(MassBalanceError("Leontief matrix (I - G) is singular; network has a closed lossless cycle"))
     N_mat = inv(F_lu)
@@ -485,13 +493,15 @@ function ena_metrics(net::FlowNetwork; base::Real=2.0)
     trophic = trophic_levels(net)
     spine = lindeman_spine(net)
 
-    return ENAMetrics(copy(net.names), T_i, TST, Tdot, N_mat, RE, TSTC, TSTS, FCI, FCIb,
-                      APL, b_f, ami, A_tot, C_tot, Phi_tot, ac_ratio, A_int, C_int,
-                      Phi_int, A_imp, A_exp, A_dis, connectance, link_density, trophic,
-                      spine)
+    return ENAMetrics(
+        copy(net.names), T_i, TST, Tdot, N_mat, RE, TSTC, TSTS, FCI, FCIb,
+        APL, b_f, ami, A_tot, C_tot, Phi_tot, ac_ratio, A_int, C_int,
+        Phi_int, A_imp, A_exp, A_dis, connectance, link_density, trophic,
+        spine
+    )
 end
 
-function ena_metrics(balance::EcopathBalance; base::Real=2.0)
+function ena_metrics(balance::EcopathBalance; base::Real = 2.0)
     return ena_metrics(FlowNetwork(balance); base)
 end
 
@@ -538,7 +548,7 @@ where:
 Set `detritus_negative_feedback = false` to suppress negative predator-on-detritus impacts
 (`f[d, i] = 0` for non-living compartments `d`), matching the Ecopath-with-Ecosim convention.
 """
-function mixed_trophic_impact(net::FlowNetwork; detritus_negative_feedback::Bool=true)
+function mixed_trophic_impact(net::FlowNetwork; detritus_negative_feedback::Bool = true)
     n = n_compartments(net)
     F = net.flows
     T_in = Float64[net.inputs[i] + sum(view(F, :, i)) for i in 1:n]
@@ -561,14 +571,16 @@ function mixed_trophic_impact(net::FlowNetwork; detritus_negative_feedback::Bool
     end
 
     IQ = Matrix{Float64}(I, n, n) - Q
-    F_lu = lu(IQ; check=false)
+    F_lu = lu(IQ; check = false)
     issuccess(F_lu) ||
         throw(MassBalanceError("mixed trophic impact matrix (I - Q) is singular"))
     M = inv(F_lu) - Matrix{Float64}(I, n, n)
     return MixedTrophicImpact(copy(net.names), Q, M, G_pos, F_neg)
 end
 
-function mixed_trophic_impact(balance::EcopathBalance;
-                              detritus_negative_feedback::Bool=true)
+function mixed_trophic_impact(
+        balance::EcopathBalance;
+        detritus_negative_feedback::Bool = true
+    )
     return mixed_trophic_impact(FlowNetwork(balance); detritus_negative_feedback)
 end

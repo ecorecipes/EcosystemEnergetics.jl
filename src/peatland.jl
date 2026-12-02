@@ -88,18 +88,19 @@ struct PeatlandWaterTableModel
     gwp100_ch4::Float64
 
     function PeatlandWaterTableModel(;
-                                     co2_slope_t_per_ha_yr_per_cm::Real=0.27,
-                                     co2_intercept_t_per_ha_yr::Real=-4.5,
-                                     ch4_max_kg_per_ha_yr::Real=180.0,
-                                     ch4_decay_per_cm::Real=0.08,
-                                     doc_export_tC_per_ha_yr::Real=0.25,
-                                     acrotelm_npp_tC_per_ha_yr::Real=2.5,
-                                     acrotelm_decay_yr::Real=0.05,
-                                     catotelm_decay_yr::Real=1e-4,
-                                     acrotelm_depth_m::Real=0.25,
-                                     bulk_density_kg_m3::Real=100.0,
-                                     carbon_fraction::Real=0.5,
-                                     gwp100_ch4::Real=27.2)
+            co2_slope_t_per_ha_yr_per_cm::Real = 0.27,
+            co2_intercept_t_per_ha_yr::Real = -4.5,
+            ch4_max_kg_per_ha_yr::Real = 180.0,
+            ch4_decay_per_cm::Real = 0.08,
+            doc_export_tC_per_ha_yr::Real = 0.25,
+            acrotelm_npp_tC_per_ha_yr::Real = 2.5,
+            acrotelm_decay_yr::Real = 0.05,
+            catotelm_decay_yr::Real = 1.0e-4,
+            acrotelm_depth_m::Real = 0.25,
+            bulk_density_kg_m3::Real = 100.0,
+            carbon_fraction::Real = 0.5,
+            gwp100_ch4::Real = 27.2
+        )
         slope = Float64(co2_slope_t_per_ha_yr_per_cm)
         inter = Float64(co2_intercept_t_per_ha_yr)
         ch4_m = Float64(ch4_max_kg_per_ha_yr)
@@ -113,8 +114,10 @@ struct PeatlandWaterTableModel
         cf = Float64(carbon_fraction)
         gwp = Float64(gwp100_ch4)
 
-        all(isfinite,
-            (slope, inter, ch4_m, ch4_d, doc, npp, a_dec, c_dec, a_dep, rho, cf, gwp)) ||
+        all(
+            isfinite,
+            (slope, inter, ch4_m, ch4_d, doc, npp, a_dec, c_dec, a_dep, rho, cf, gwp)
+        ) ||
             throw(ArgumentError("all PeatlandWaterTableModel parameters must be finite"))
         slope >= 0.0 ||
             throw(ArgumentError("co2_slope_t_per_ha_yr_per_cm must be >= 0, got $co2_slope_t_per_ha_yr_per_cm"))
@@ -194,14 +197,14 @@ function peatland_carbon_balance(model::PeatlandWaterTableModel, wtd_cm::Real)
     wtd_eff = max(wtd, 0.0)
 
     co2_flux = model.co2_intercept_t_per_ha_yr +
-               model.co2_slope_t_per_ha_yr_per_cm * wtd_eff
+        model.co2_slope_t_per_ha_yr_per_cm * wtd_eff
     ch4_flux = model.ch4_max_kg_per_ha_yr * exp(-model.ch4_decay_per_cm * wtd_eff)
-    ch4_co2e = (ch4_flux * 1e-3) * model.gwp100_ch4
+    ch4_co2e = (ch4_flux * 1.0e-3) * model.gwp100_ch4
     net_ghg = co2_flux + ch4_co2e
     doc_export = model.doc_export_tC_per_ha_yr
 
     co2_C = co2_flux * _CO2_TO_C
-    ch4_C = (ch4_flux * 1e-3) * _CH4_TO_C
+    ch4_C = (ch4_flux * 1.0e-3) * _CH4_TO_C
     necb = -co2_C - ch4_C - doc_export
 
     # Clymo (1984) acrotelm-catotelm accumulation:
@@ -213,12 +216,16 @@ function peatland_carbon_balance(model::PeatlandWaterTableModel, wtd_cm::Real)
     p_c = model.acrotelm_npp_tC_per_ha_yr * exp(-model.acrotelm_decay_yr * tau_a)
     m_asymp = p_c / model.catotelm_decay_yr
 
-    return PeatlandCarbonResult(wtd, co2_flux, ch4_flux, ch4_co2e, net_ghg, doc_export,
-                                necb, p_c, m_asymp)
+    return PeatlandCarbonResult(
+        wtd, co2_flux, ch4_flux, ch4_co2e, net_ghg, doc_export,
+        necb, p_c, m_asymp
+    )
 end
 
-function peatland_carbon_balance(model::PeatlandWaterTableModel,
-                                 wtd_cm::AbstractVector{<:Real})
+function peatland_carbon_balance(
+        model::PeatlandWaterTableModel,
+        wtd_cm::AbstractVector{<:Real}
+    )
     return PeatlandCarbonResult[peatland_carbon_balance(model, w) for w in wtd_cm]
 end
 
@@ -248,7 +255,7 @@ function peatland_to_flow_network(model::PeatlandWaterTableModel, wtd_cm::Real)
     p_a = model.acrotelm_npp_tC_per_ha_yr
     doc = res.doc_export_tC_ha_yr
     co2_C = res.co2_flux_tCO2_ha_yr * _CO2_TO_C
-    ch4_C = (res.ch4_flux_kgCH4_ha_yr * 1e-3) * _CH4_TO_C
+    ch4_C = (res.ch4_flux_kgCH4_ha_yr * 1.0e-3) * _CH4_TO_C
 
     # Ensure nonnegative gross heterotrophic CO2 respiration even under custom extreme parameters
     npp_eff = max(p_a, -co2_C)
@@ -289,9 +296,11 @@ function peatland_to_flow_network(model::PeatlandWaterTableModel, wtd_cm::Real)
         inputs[3] = -net_cat
     end
 
-    return FlowNetwork(flows, inputs, exports, respirations;
-                       names=[:vegetation, :acrotelm, :catotelm],
-                       living=[true, false, false])
+    return FlowNetwork(
+        flows, inputs, exports, respirations;
+        names = [:vegetation, :acrotelm, :catotelm],
+        living = [true, false, false]
+    )
 end
 
 """
@@ -318,15 +327,17 @@ v_k = \\bigl(F_{\\mathrm{GHG}}(\\mathrm{WTD}_{\\mathrm{base}}) -
 Positive annual values represent climate-regulation benefits from avoided emissions;
 negative values represent net additional emissions relative to `baseline_wtd_cm`.
 """
-function peatland_service_account(model::PeatlandWaterTableModel,
-                                  wtd_schedule_cm::AbstractVector{<:Real};
-                                  area_ha::Real=1.0,
-                                  carbon_price::Real=80.0,
-                                  baseline_wtd_cm::Real=40.0,
-                                  service_name::Union{Symbol,AbstractString}=:peatland_ghg_avoidance,
-                                  times::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                                  account_name::Union{Symbol,AbstractString}=:peatland_restoration,
-                                  unit::AbstractString="currency/yr")
+function peatland_service_account(
+        model::PeatlandWaterTableModel,
+        wtd_schedule_cm::AbstractVector{<:Real};
+        area_ha::Real = 1.0,
+        carbon_price::Real = 80.0,
+        baseline_wtd_cm::Real = 40.0,
+        service_name::Union{Symbol, AbstractString} = :peatland_ghg_avoidance,
+        times::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        account_name::Union{Symbol, AbstractString} = :peatland_restoration,
+        unit::AbstractString = "currency/yr"
+    )
     n = length(wtd_schedule_cm)
     n >= 1 || throw(ArgumentError("wtd_schedule_cm must be non-empty"))
     area = Float64(area_ha)
@@ -352,6 +363,6 @@ function peatland_service_account(model::PeatlandWaterTableModel,
         values[k] = (base_ghg - sched_ghg) * scale
     end
 
-    flow = EcosystemServiceFlow(Symbol(service_name), :regulating, ts, values; unit=unit)
-    return EcosystemServiceAccount([flow]; name=Symbol(account_name))
+    flow = EcosystemServiceFlow(Symbol(service_name), :regulating, ts, values; unit = unit)
+    return EcosystemServiceAccount([flow]; name = Symbol(account_name))
 end

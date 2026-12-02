@@ -34,9 +34,9 @@ Optional weak-dependency extensions connect to `ResilienceCore`, `DecisionAnalys
 module EcosystemEnergetics
 
 import EcologicalInterfaces: with_parameters, apply_action, simulate, outcome,
-                             parameter_draws, draw_weights, AbstractEcologicalAction,
-                             NoIntervention, no_intervention, species_trajectory,
-                             final_abundance
+    parameter_draws, draw_weights, AbstractEcologicalAction,
+    NoIntervention, no_intervention, species_trajectory,
+    final_abundance
 using ForwardDiff: ForwardDiff
 using JuMP: JuMP
 using LinearAlgebra: I, dot, eigvals, inv, issuccess, lu, norm
@@ -47,51 +47,51 @@ using Tables: Tables
 
 # Exceptions
 export EnergeticsError, MassBalanceError, StoichiometryError, ThermodynamicError,
-       MissingEnergeticsExtensionError
+    MissingEnergeticsExtensionError
 
 # Re-exported EcologicalInterfaces adapter verbs & traits
 export with_parameters, apply_action, simulate, outcome, parameter_draws, draw_weights,
-       AbstractEcologicalAction, NoIntervention, no_intervention, species_trajectory,
-       final_abundance
+    AbstractEcologicalAction, NoIntervention, no_intervention, species_trajectory,
+    final_abundance
 
 # Ecopath mass-balance & JuMP L1 rebalancer
 export EcopathGroup, EcopathModel, EcopathBalance, EcopathRebalanceProgram,
-       EcopathRebalanceResult, n_groups, n_fleets, group_names, balance_ecopath,
-       rebalance_ecopath_program, rebalance_ecopath
+    EcopathRebalanceResult, n_groups, n_fleets, group_names, balance_ecopath,
+    rebalance_ecopath_program, rebalance_ecopath
 
 # Ecological Network Analysis (ENA)
 export FlowNetwork, TrophicSummary, LindemanSpine, ENAMetrics, MixedTrophicImpact,
-       n_compartments, flow_balance_residuals, is_balanced, trophic_levels,
-       lindeman_spine, ena_metrics, mixed_trophic_impact
+    n_compartments, flow_balance_residuals, is_balanced, trophic_levels,
+    lindeman_spine, ena_metrics, mixed_trophic_impact
 
 # Ecosim foraging-arena simulation
 export EcosimModel, EcosimSimulation, ecosim_rhs, simulate_ecosim
 
 # Biogeochemical NPZD & Loladze-Kuang-Elser stoichiometry
 export NPZDModel, NPZDSimulation, npzd_stoichiometry_matrix, npzd_rhs, simulate_npzd,
-       LoladzeModel, LoladzeSimulation, loladze_quota, loladze_rhs, loladze_equilibria,
-       loladze_equilibrium, simulate_loladze
+    LoladzeModel, LoladzeSimulation, loladze_quota, loladze_rhs, loladze_equilibria,
+    loladze_equilibrium, simulate_loladze
 
 # Standard DEB & GUTS-RED TKTD
 export StandardDEB, DEBSimulation, deb_compound_parameters, deb_fluxes, deb_rhs,
-       simulate_deb, GUTSModel, GUTSSimulation, guts_rhs, guts_survival_analytical,
-       simulate_guts, guts_lc50
+    simulate_deb, GUTSModel, GUTSSimulation, guts_rhs, guts_survival_analytical,
+    simulate_guts, guts_lc50
 
 # Natural capital accounting & declining discounting
 export WeitzmanDiscount, AbstractDiscountSchedule, ConstantDiscountSchedule,
-       HyperbolicDiscountSchedule, RamseyDiscountSchedule, WeitzmanSchedule,
-       constant_discount, hyperbolic_discount, ramsey_rate, ramsey_discount,
-       weitzman_discount, EcosystemServiceFlow, EcosystemServiceAccount,
-       NaturalCapitalValuation, natural_capital_npv
+    HyperbolicDiscountSchedule, RamseyDiscountSchedule, WeitzmanSchedule,
+    constant_discount, hyperbolic_discount, ramsey_rate, ramsey_discount,
+    weitzman_discount, EcosystemServiceFlow, EcosystemServiceAccount,
+    NaturalCapitalValuation, natural_capital_npv
 
 # Peatland ecohydrology & GHG carbon balance
 export PeatlandWaterTableModel, PeatlandCarbonResult, peatland_carbon_balance,
-       peatland_to_flow_network, peatland_service_account
+    peatland_to_flow_network, peatland_service_account
 
 # Adapter actions & weak-dependency extension entry points
 export FleetEffortAction, EnergeticsParameterAction,
-       ecosim_decision_problem, natural_capital_decision_problem,
-       ecosim_operating_model, to_ode_problem
+    ecosim_decision_problem, natural_capital_decision_problem,
+    ecosim_operating_model, to_ode_problem
 
 include("errors.jl")
 include("ecopath.jl")

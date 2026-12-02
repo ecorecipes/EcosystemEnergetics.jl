@@ -2,11 +2,17 @@
     bal = balance_ecopath(make_coastal_ecopath_model())
     sim_model = EcosimModel(bal)
     ts = collect(0.0:1.0:10.0)
-    acc = EcosystemServiceAccount([EcosystemServiceFlow(:fish, :provisioning, ts,
-                                                        fill(5.0, length(ts)))])
+    acc = EcosystemServiceAccount(
+        [
+            EcosystemServiceFlow(
+                :fish, :provisioning, ts,
+                fill(5.0, length(ts))
+            ),
+        ]
+    )
 
     err_da1 = try
-        ecosim_decision_problem(sim_model, [:bau => 1.0], [:base => (;)]; tspan=(0.0, 5.0))
+        ecosim_decision_problem(sim_model, [:bau => 1.0], [:base => (;)]; tspan = (0.0, 5.0))
         nothing
     catch e
         e
@@ -27,7 +33,7 @@
     @test err_da2.package === :DecisionAnalysis
 
     err_am = try
-        ecosim_operating_model(sim_model; target_group=:forage_fish)
+        ecosim_operating_model(sim_model; target_group = :forage_fish)
         nothing
     catch e
         e

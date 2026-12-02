@@ -35,23 +35,25 @@ Pauly 1992).
 struct EcopathGroup
     name::Symbol
     role::Symbol
-    biomass::Union{Float64,Missing}
+    biomass::Union{Float64, Missing}
     pb::Float64
     qb::Float64
-    ee::Union{Float64,Missing}
+    ee::Union{Float64, Missing}
     gs::Float64
     biomass_accumulation::Float64
     net_migration::Float64
 
-    function EcopathGroup(name::Union{Symbol,AbstractString};
-                          role::Symbol=:consumer,
-                          biomass::Union{Real,Missing}=missing,
-                          pb::Real=0.0,
-                          qb::Real=0.0,
-                          ee::Union{Real,Missing}=missing,
-                          gs::Real=(role === :consumer ? 0.2 : 0.0),
-                          biomass_accumulation::Real=0.0,
-                          net_migration::Real=0.0)
+    function EcopathGroup(
+            name::Union{Symbol, AbstractString};
+            role::Symbol = :consumer,
+            biomass::Union{Real, Missing} = missing,
+            pb::Real = 0.0,
+            qb::Real = 0.0,
+            ee::Union{Real, Missing} = missing,
+            gs::Real = (role === :consumer ? 0.2 : 0.0),
+            biomass_accumulation::Real = 0.0,
+            net_migration::Real = 0.0
+        )
         role in _VALID_GROUP_ROLES ||
             throw(ArgumentError("group role must be one of $_VALID_GROUP_ROLES, got :$role"))
         b_val = ismissing(biomass) ? missing : Float64(biomass)
@@ -67,8 +69,10 @@ struct EcopathGroup
         gs_f = Float64(gs)
         ba_f = Float64(biomass_accumulation)
         em_f = Float64(net_migration)
-        (isfinite(pb_f) && isfinite(qb_f) && isfinite(gs_f) &&
-         isfinite(ba_f) && isfinite(em_f)) ||
+        (
+            isfinite(pb_f) && isfinite(qb_f) && isfinite(gs_f) &&
+                isfinite(ba_f) && isfinite(em_f)
+        ) ||
             throw(ArgumentError("group :$name rates must be finite"))
         if role === :producer
             pb_f > 0.0 ||
@@ -96,9 +100,11 @@ struct EcopathGroup
     end
 end
 
-function _expand_fate_matrix(mat::Union{Nothing,AbstractMatrix{<:Real}}, n_rows::Int,
-                             n::Int, det_idx::Vector{Int}, living_rows::Bool,
-                             label::AbstractString)
+function _expand_fate_matrix(
+        mat::Union{Nothing, AbstractMatrix{<:Real}}, n_rows::Int,
+        n::Int, det_idx::Vector{Int}, living_rows::Bool,
+        label::AbstractString
+    )
     out = zeros(Float64, n_rows, n)
     if mat === nothing
         if !isempty(det_idx)
@@ -131,7 +137,7 @@ function _expand_fate_matrix(mat::Union{Nothing,AbstractMatrix{<:Real}}, n_rows:
     end
     for r in 1:n_rows
         rs = sum(view(out, r, :))
-        rs <= 1.0 + 1e-12 ||
+        rs <= 1.0 + 1.0e-12 ||
             throw(ArgumentError("$label row $r sums to $rs > 1"))
     end
     return out
@@ -193,14 +199,16 @@ struct EcopathModel
     import_detritus::Vector{Float64}
     discard_fate::Matrix{Float64}
 
-    function EcopathModel(groups::AbstractVector{EcopathGroup},
-                          diet::AbstractMatrix{<:Real};
-                          detritus_fate::Union{Nothing,AbstractMatrix{<:Real}}=nothing,
-                          landings=nothing,
-                          discards=nothing,
-                          fleet_names::Union{Nothing,AbstractVector}=nothing,
-                          import_detritus::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                          discard_fate::Union{Nothing,AbstractMatrix{<:Real}}=nothing)
+    function EcopathModel(
+            groups::AbstractVector{EcopathGroup},
+            diet::AbstractMatrix{<:Real};
+            detritus_fate::Union{Nothing, AbstractMatrix{<:Real}} = nothing,
+            landings = nothing,
+            discards = nothing,
+            fleet_names::Union{Nothing, AbstractVector} = nothing,
+            import_detritus::Union{Nothing, AbstractVector{<:Real}} = nothing,
+            discard_fate::Union{Nothing, AbstractMatrix{<:Real}} = nothing
+        )
         gs = collect(EcopathGroup, groups)
         n = length(gs)
         n >= 1 ||
@@ -220,7 +228,7 @@ struct EcopathModel
                 rs == 0.0 ||
                     throw(ArgumentError("non-consumer group :$(gs[j].name) must have zero diet row, got sum $rs"))
             else
-                rs <= 1.0 + 1e-12 ||
+                rs <= 1.0 + 1.0e-12 ||
                     throw(ArgumentError("consumer :$(gs[j].name) diet row sums to $rs > 1"))
             end
         end
@@ -273,8 +281,10 @@ struct EcopathModel
             v
         end
 
-        discfate = _expand_fate_matrix(discard_fate, n_fleets, n, det_idx, false,
-                                       "discard_fate")
+        discfate = _expand_fate_matrix(
+            discard_fate, n_fleets, n, det_idx, false,
+            "discard_fate"
+        )
 
         return new(gs, D, dfate, L_final, Disc_final, fnames, imp_det, discfate)
     end
@@ -362,7 +372,7 @@ Throws [`MassBalanceError`](@ref) if the system is underdetermined, singular, yi
 nonpositive biomass, or violates `EE_i <= 1` (for living or detritus pools), and
 [`ThermodynamicError`](@ref) if any consumer has negative respiration or `GE_i >= 1`.
 """
-function balance_ecopath(model::EcopathModel; tol::Real=1e-9)
+function balance_ecopath(model::EcopathModel; tol::Real = 1.0e-9)
     tol_f = Float64(tol)
     tol_f > 0.0 || throw(ArgumentError("tol must be positive, got $tol"))
 
@@ -385,12 +395,18 @@ function balance_ecopath(model::EcopathModel; tol::Real=1e-9)
     n_liv = length(living_idx)
 
     # Check underdetermined living groups (both B and EE missing).
-    both_missing = Symbol[names[i]
-                          for i in living_idx
-                          if ismissing(gs[i].biomass) && ismissing(gs[i].ee)]
+    both_missing = Symbol[
+        names[i]
+            for i in living_idx
+            if ismissing(gs[i].biomass) && ismissing(gs[i].ee)
+    ]
     isempty(both_missing) ||
-        throw(MassBalanceError("living groups missing both biomass and ecotrophic efficiency";
-                               groups=both_missing))
+        throw(
+        MassBalanceError(
+            "living groups missing both biomass and ecotrophic efficiency";
+            groups = both_missing
+        )
+    )
 
     unknown_B = Int[i for i in living_idx if ismissing(gs[i].biomass)]
     unknown_EE = Int[i for i in living_idx if ismissing(gs[i].ee)]
@@ -398,28 +414,38 @@ function balance_ecopath(model::EcopathModel; tol::Real=1e-9)
     n_uEE = length(unknown_EE)
     n_unk = n_uB + n_uEE
 
-    col_B = Dict{Int,Int}(g => k for (k, g) in enumerate(unknown_B))
-    col_EE = Dict{Int,Int}(g => n_uB + k for (k, g) in enumerate(unknown_EE))
+    col_B = Dict{Int, Int}(g => k for (k, g) in enumerate(unknown_B))
+    col_EE = Dict{Int, Int}(g => n_uB + k for (k, g) in enumerate(unknown_EE))
 
     A = zeros(Float64, n_liv, n_unk)
     rhs = zeros(Float64, n_liv)
 
     for (r, i) in enumerate(living_idx)
         rhs[r] = Y_tot[i] + em[i] + ba[i]
-        if haskey(col_B, i)
-            A[r, col_B[i]] += pb[i] * Float64(gs[i].ee)
-        elseif haskey(col_EE, i)
-            A[r, col_EE[i]] += Float64(gs[i].biomass) * pb[i]
+        bi = gs[i].biomass
+        eei = gs[i].ee
+        if ismissing(bi)
+            eei === missing &&
+                throw(
+                MassBalanceError(
+                    "living group missing both biomass and ecotrophic efficiency";
+                    groups = [names[i]]
+                )
+            )
+            A[r, col_B[i]] += pb[i] * eei
+        elseif ismissing(eei)
+            A[r, col_EE[i]] += bi * pb[i]
         else
-            rhs[r] -= Float64(gs[i].biomass) * pb[i] * Float64(gs[i].ee)
+            rhs[r] -= bi * pb[i] * eei
         end
         for j in living_idx
             coeff = qb[j] * model.diet[j, i]
             coeff == 0.0 && continue
-            if haskey(col_B, j)
+            bj = gs[j].biomass
+            if ismissing(bj)
                 A[r, col_B[j]] -= coeff
             else
-                rhs[r] += Float64(gs[j].biomass) * coeff
+                rhs[r] += bj * coeff
             end
         end
     end
@@ -431,7 +457,7 @@ function balance_ecopath(model::EcopathModel; tol::Real=1e-9)
             throw(MassBalanceError("overdetermined Ecopath system is inconsistent (max residual = $max_res)"))
         Float64[]
     elseif n_unk == n_liv
-        F = lu(A; check=false)
+        F = lu(A; check = false)
         issuccess(F) ||
             throw(MassBalanceError("Ecopath mass-balance matrix is singular"))
         F \ rhs
@@ -446,20 +472,28 @@ function balance_ecopath(model::EcopathModel; tol::Real=1e-9)
     B = zeros(Float64, n)
     EE = zeros(Float64, n)
     for i in living_idx
-        B[i] = haskey(col_B, i) ? sol_x[col_B[i]] : Float64(gs[i].biomass)
-        EE[i] = haskey(col_EE, i) ? sol_x[col_EE[i]] : Float64(gs[i].ee)
+        bi = gs[i].biomass
+        eei = gs[i].ee
+        B[i] = ismissing(bi) ? sol_x[col_B[i]] : bi
+        EE[i] = ismissing(eei) ? sol_x[col_EE[i]] : eei
     end
 
     bad_B = Symbol[names[i] for i in living_idx if !isfinite(B[i]) || B[i] <= 0.0]
     isempty(bad_B) ||
-        throw(MassBalanceError("nonpositive or non-finite solved biomass"; groups=bad_B))
+        throw(MassBalanceError("nonpositive or non-finite solved biomass"; groups = bad_B))
 
-    bad_EE = Symbol[names[i]
-                    for i in living_idx
-                    if !isfinite(EE[i]) || EE[i] < -tol_f || EE[i] > 1.0 + tol_f]
+    bad_EE = Symbol[
+        names[i]
+            for i in living_idx
+            if !isfinite(EE[i]) || EE[i] < -tol_f || EE[i] > 1.0 + tol_f
+    ]
     isempty(bad_EE) ||
-        throw(MassBalanceError("ecotrophic efficiency outside [0, 1] (max EE = $(round(maximum(EE[living_idx]); digits=4)))";
-                               groups=bad_EE))
+        throw(
+        MassBalanceError(
+            "ecotrophic efficiency outside [0, 1] (max EE = $(round(maximum(EE[living_idx]); digits = 4)))";
+            groups = bad_EE
+        )
+    )
     for i in living_idx
         EE[i] = clamp(EE[i], 0.0, 1.0)
     end
@@ -482,8 +516,12 @@ function balance_ecopath(model::EcopathModel; tol::Real=1e-9)
         end
     end
     isempty(bad_thermo) ||
-        throw(ThermodynamicError("consumer violates thermodynamic bounds (GE >= 1 or negative respiration)";
-                                 groups=bad_thermo))
+        throw(
+        ThermodynamicError(
+            "consumer violates thermodynamic bounds (GE >= 1 or negative respiration)";
+            groups = bad_thermo
+        )
+    )
 
     # Detritus steady-state mass balance.
     det_inflow = zeros(Float64, n)
@@ -496,7 +534,7 @@ function balance_ecopath(model::EcopathModel; tol::Real=1e-9)
             inflow_d = model.import_detritus[d]
             for i in living_idx
                 inflow_d += (P[i] * (1.0 - EE[i]) + gs_unassim[i] * Q[i]) *
-                            model.detritus_fate[i, d]
+                    model.detritus_fate[i, d]
             end
             for f in 1:nf, i in 1:n
                 inflow_d += model.discards[i, f] * model.discard_fate[f, d]
@@ -510,13 +548,19 @@ function balance_ecopath(model::EcopathModel; tol::Real=1e-9)
         end
 
         # Resolve optional detritus-to-detritus routing via (I - F_DD') * in = raw_in - F_DD' * demand.
-        F_DD = Float64[model.detritus_fate[det_idx[a], det_idx[b]]
-                       for a in 1:n_det, b in 1:n_det]
+        F_DD = Float64[
+            model.detritus_fate[det_idx[a], det_idx[b]]
+                for a in 1:n_det, b in 1:n_det
+        ]
         M_det = Matrix{Float64}(I, n_det, n_det) - transpose(F_DD)
-        F_lu = lu(M_det; check=false)
+        F_lu = lu(M_det; check = false)
         issuccess(F_lu) ||
-            throw(MassBalanceError("detritus-to-detritus fate routing matrix is singular";
-                                   groups=Symbol[names[d] for d in det_idx]))
+            throw(
+            MassBalanceError(
+                "detritus-to-detritus fate routing matrix is singular";
+                groups = Symbol[names[d] for d in det_idx]
+            )
+        )
         total_det_in = F_lu \ (raw_in - transpose(F_DD) * det_demand)
 
         bad_det = Symbol[]
@@ -531,12 +575,16 @@ function balance_ecopath(model::EcopathModel; tol::Real=1e-9)
             surplus_d = max(0.0, det_inflow[d] - dem)
             routed_frac = sum(view(F_DD, kd, :))
             det_export[d] = surplus_d * max(0.0, 1.0 - routed_frac)
-            B[d] = ismissing(gs[d].biomass) ? (det_inflow[d] > 0.0 ? det_inflow[d] : 1.0) :
-                   Float64(gs[d].biomass)
+            bd = gs[d].biomass
+            B[d] = ismissing(bd) ? (det_inflow[d] > 0.0 ? det_inflow[d] : 1.0) : bd
         end
         isempty(bad_det) ||
-            throw(MassBalanceError("detritus demand exceeds detritus inflow (EE_detritus > 1)";
-                                   groups=bad_det))
+            throw(
+            MassBalanceError(
+                "detritus demand exceeds detritus inflow (EE_detritus > 1)";
+                groups = bad_det
+            )
+        )
     end
 
     # Construct full balanced compartment flow network (flows[from, to], inputs, exports).
@@ -603,8 +651,10 @@ function balance_ecopath(model::EcopathModel; tol::Real=1e-9)
     for d in det_idx
         inputs[d] += model.import_detritus[d]
         exports[d] += det_export[d]
-        surplus_d = max(0.0,
-                        det_inflow[d] - (sum(view(flows, d, :)) + Y_tot[d] + em[d] + ba[d]))
+        surplus_d = max(
+            0.0,
+            det_inflow[d] - (sum(view(flows, d, :)) + Y_tot[d] + em[d] + ba[d])
+        )
         for d2 in det_idx
             frac = model.detritus_fate[d, d2]
             if frac > 0.0
@@ -631,8 +681,17 @@ function balance_ecopath(model::EcopathModel; tol::Real=1e-9)
         end
     end
 
-    return EcopathBalance(model, names, roles, B, pb, qb, EE, GE, P, Q, R, flows, inputs,
-                          exports, M2, M0, F_mat, det_inflow, det_export)
+    return EcopathBalance(
+        model, names, roles, B, pb, qb, EE, GE, P, Q, R, flows, inputs,
+        exports, M2, M0, F_mat, det_inflow, det_export
+    )
+end
+
+function _require_biomass(g::EcopathGroup, context::AbstractString)::Float64
+    b = g.biomass
+    b === missing &&
+        throw(MassBalanceError("$context requires numeric biomass"; groups = [g.name]))
+    return b
 end
 
 # ------------------------------------------------------------------------------
@@ -656,8 +715,8 @@ minimal L1 adjustment of an unbalanced [`EcopathModel`](@ref).
 struct EcopathRebalanceProgram
     ecopath::EcopathModel
     model::JuMP.Model
-    P_var::Dict{Int,JuMP.VariableRef}
-    Q_var::Dict{Int,JuMP.VariableRef}
+    P_var::Dict{Int, JuMP.VariableRef}
+    Q_var::Dict{Int, JuMP.VariableRef}
     ee_max::Float64
     min_respiration_fraction::Float64
 end
@@ -708,13 +767,15 @@ Requires every living group in `model` to have a numeric `biomass`. Pass the ret
 programme or `model` directly to [`rebalance_ecopath`](@ref) with any JuMP LP optimiser
 (e.g. `HiGHS.Optimizer`).
 """
-function rebalance_ecopath_program(model::EcopathModel;
-                                   ee_max::Real=0.95,
-                                   min_respiration_fraction::Real=0.05,
-                                   pb_bounds::Tuple{Real,Real}=(0.25, 4.0),
-                                   qb_bounds::Tuple{Real,Real}=(0.25, 4.0),
-                                   pb_weight::Union{Real,AbstractVector{<:Real}}=1.0,
-                                   qb_weight::Union{Real,AbstractVector{<:Real}}=1.0)
+function rebalance_ecopath_program(
+        model::EcopathModel;
+        ee_max::Real = 0.95,
+        min_respiration_fraction::Real = 0.05,
+        pb_bounds::Tuple{Real, Real} = (0.25, 4.0),
+        qb_bounds::Tuple{Real, Real} = (0.25, 4.0),
+        pb_weight::Union{Real, AbstractVector{<:Real}} = 1.0,
+        qb_weight::Union{Real, AbstractVector{<:Real}} = 1.0
+    )
     ee_f = Float64(ee_max)
     rmin = Float64(min_respiration_fraction)
     (isfinite(ee_f) && 0.0 < ee_f <= 1.0) ||
@@ -735,8 +796,12 @@ function rebalance_ecopath_program(model::EcopathModel;
 
     missing_b = Symbol[gs[i].name for i in living_idx if ismissing(gs[i].biomass)]
     isempty(missing_b) ||
-        throw(MassBalanceError("rebalance_ecopath_program requires numeric biomass on all living groups";
-                               groups=missing_b))
+        throw(
+        MassBalanceError(
+            "rebalance_ecopath_program requires numeric biomass on all living groups";
+            groups = missing_b
+        )
+    )
 
     wP = pb_weight isa Real ? fill(Float64(pb_weight), n) : Float64.(pb_weight)
     wQ = qb_weight isa Real ? fill(Float64(qb_weight), n) : Float64.(qb_weight)
@@ -746,45 +811,55 @@ function rebalance_ecopath_program(model::EcopathModel;
         throw(ArgumentError("qb_weight must be positive (scalar or length $n)"))
 
     jm = JuMP.Model()
-    P_var = Dict{Int,JuMP.VariableRef}()
-    Q_var = Dict{Int,JuMP.VariableRef}()
-    dP_var = Dict{Int,JuMP.VariableRef}()
-    dQ_var = Dict{Int,JuMP.VariableRef}()
+    P_var = Dict{Int, JuMP.VariableRef}()
+    Q_var = Dict{Int, JuMP.VariableRef}()
+    dP_var = Dict{Int, JuMP.VariableRef}()
+    dQ_var = Dict{Int, JuMP.VariableRef}()
 
     P0 = zeros(Float64, n)
     Q0 = zeros(Float64, n)
     for i in living_idx
-        Bi = Float64(gs[i].biomass)
+        Bi = _require_biomass(gs[i], "rebalance_ecopath_program")
         P0[i] = Bi * gs[i].pb
-        P_var[i] = JuMP.@variable(jm, lower_bound=pb_bounds[1] * P0[i],
-                                  upper_bound=pb_bounds[2] * P0[i],
-                                  base_name="P_$(gs[i].name)")
-        dP_var[i] = JuMP.@variable(jm, lower_bound=0.0, base_name="dP_$(gs[i].name)")
+        P_var[i] = JuMP.@variable(
+            jm, lower_bound = pb_bounds[1] * P0[i],
+            upper_bound = pb_bounds[2] * P0[i],
+            base_name = "P_$(gs[i].name)"
+        )
+        dP_var[i] = JuMP.@variable(jm, lower_bound = 0.0, base_name = "dP_$(gs[i].name)")
         JuMP.@constraint(jm, P_var[i] - P0[i] <= dP_var[i])
         JuMP.@constraint(jm, P0[i] - P_var[i] <= dP_var[i])
     end
     for j in cons_idx
-        Bj = Float64(gs[j].biomass)
+        Bj = _require_biomass(gs[j], "rebalance_ecopath_program")
         Q0[j] = Bj * gs[j].qb
-        Q_var[j] = JuMP.@variable(jm, lower_bound=qb_bounds[1] * Q0[j],
-                                  upper_bound=qb_bounds[2] * Q0[j],
-                                  base_name="Q_$(gs[j].name)")
-        dQ_var[j] = JuMP.@variable(jm, lower_bound=0.0, base_name="dQ_$(gs[j].name)")
+        Q_var[j] = JuMP.@variable(
+            jm, lower_bound = qb_bounds[1] * Q0[j],
+            upper_bound = qb_bounds[2] * Q0[j],
+            base_name = "Q_$(gs[j].name)"
+        )
+        dQ_var[j] = JuMP.@variable(jm, lower_bound = 0.0, base_name = "dQ_$(gs[j].name)")
         JuMP.@constraint(jm, Q_var[j] - Q0[j] <= dQ_var[j])
         JuMP.@constraint(jm, Q0[j] - Q_var[j] <= dQ_var[j])
         # Thermodynamic respiration constraint: P_j <= (1 - GS_j - rmin) Q_j
         max_ge = 1.0 - gs[j].gs - rmin
         max_ge > 0.0 ||
-            throw(ThermodynamicError("consumer :$(gs[j].name) has 1 - gs - min_respiration_fraction <= 0";
-                                     groups=[gs[j].name]))
+            throw(
+            ThermodynamicError(
+                "consumer :$(gs[j].name) has 1 - gs - min_respiration_fraction <= 0";
+                groups = [gs[j].name]
+            )
+        )
         JuMP.@constraint(jm, P_var[j] <= max_ge * Q_var[j])
     end
 
-    Y_tot = Float64[sum(view(model.landings, i, :)) + sum(view(model.discards, i, :))
-                    for i in 1:n]
+    Y_tot = Float64[
+        sum(view(model.landings, i, :)) + sum(view(model.discards, i, :))
+            for i in 1:n
+    ]
 
     # Living group mass balance: pred_i + Y_i + E_i + BA_i <= ee_max * P_i
-    pred_expr = Dict{Int,JuMP.AffExpr}()
+    pred_expr = Dict{Int, JuMP.AffExpr}()
     for i in living_idx
         pe = JuMP.AffExpr(0.0)
         for j in cons_idx
@@ -816,8 +891,10 @@ function rebalance_ecopath_program(model::EcopathModel;
                 JuMP.add_to_expression!(det_in_expr, frac * gs[i].gs, Q_var[i])
             end
         end
-        det_dem_expr = JuMP.AffExpr(Y_tot[d] + gs[d].net_migration +
-                                    gs[d].biomass_accumulation)
+        det_dem_expr = JuMP.AffExpr(
+            Y_tot[d] + gs[d].net_migration +
+                gs[d].biomass_accumulation
+        )
         for j in cons_idx
             dc = model.diet[j, d]
             dc > 0.0 && JuMP.add_to_expression!(det_dem_expr, dc, Q_var[j])
@@ -845,7 +922,7 @@ Solve the solver-agnostic L1 mass-balancing LP built by [`rebalance_ecopath_prog
 using `optimizer` (for example `HiGHS.Optimizer`), update `(P/B)_i` and `(Q/B)_i`, and
 return a strictly mass-balanced [`EcopathRebalanceResult`](@ref).
 """
-function rebalance_ecopath(prog::EcopathRebalanceProgram; optimizer, silent::Bool=true)
+function rebalance_ecopath(prog::EcopathRebalanceProgram; optimizer, silent::Bool = true)
     jm = prog.model
     JuMP.set_optimizer(jm, optimizer)
     silent && JuMP.set_silent(jm)
@@ -866,7 +943,7 @@ function rebalance_ecopath(prog::EcopathRebalanceProgram; optimizer, silent::Boo
         if g.role === :detritus
             new_groups[i] = g
         else
-            Bi = Float64(g.biomass)
+            Bi = _require_biomass(g, "rebalance_ecopath")
             P_opt = JuMP.value(prog.P_var[i])
             pb_new = P_opt / Bi
             pb_adj[i] = (pb_new - g.pb) / g.pb
@@ -878,25 +955,34 @@ function rebalance_ecopath(prog::EcopathRebalanceProgram; optimizer, silent::Boo
             else
                 0.0
             end
-            new_groups[i] = EcopathGroup(g.name; role=g.role, biomass=Bi, pb=pb_new,
-                                         qb=qb_new, ee=missing, gs=g.gs,
-                                         biomass_accumulation=g.biomass_accumulation,
-                                         net_migration=g.net_migration)
+            new_groups[i] = EcopathGroup(
+                g.name; role = g.role, biomass = Bi, pb = pb_new,
+                qb = qb_new, ee = missing, gs = g.gs,
+                biomass_accumulation = g.biomass_accumulation,
+                net_migration = g.net_migration
+            )
         end
     end
 
-    adj_model = EcopathModel(new_groups, orig.diet; detritus_fate=orig.detritus_fate,
-                             landings=orig.landings, discards=orig.discards,
-                             fleet_names=orig.fleet_names,
-                             import_detritus=orig.import_detritus,
-                             discard_fate=orig.discard_fate)
+    adj_model = EcopathModel(
+        new_groups, orig.diet; detritus_fate = orig.detritus_fate,
+        landings = orig.landings, discards = orig.discards,
+        fleet_names = orig.fleet_names,
+        import_detritus = orig.import_detritus,
+        discard_fate = orig.discard_fate
+    )
     bal = balance_ecopath(adj_model)
     status_sym = ts == JuMP.OPTIMAL ? :optimal : :locally_solved
-    return EcopathRebalanceResult(bal, adj_model, Float64(JuMP.objective_value(jm)),
-                                  status_sym, pb_adj, qb_adj)
+    obj_raw = JuMP.objective_value(jm)
+    obj_val = obj_raw isa Real ? Float64(obj_raw) :
+        throw(MassBalanceError("expected scalar objective value from Ecopath L1 rebalancing LP"))
+    return EcopathRebalanceResult(
+        bal, adj_model, obj_val,
+        status_sym, pb_adj, qb_adj
+    )
 end
 
-function rebalance_ecopath(model::EcopathModel; optimizer, silent::Bool=true, kwargs...)
+function rebalance_ecopath(model::EcopathModel; optimizer, silent::Bool = true, kwargs...)
     prog = rebalance_ecopath_program(model; kwargs...)
     return rebalance_ecopath(prog; optimizer, silent)
 end

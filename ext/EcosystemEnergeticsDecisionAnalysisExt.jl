@@ -2,15 +2,15 @@ module EcosystemEnergeticsDecisionAnalysisExt
 
 using DecisionAnalysis: DecisionAnalysis
 using EcosystemEnergetics: EcosystemEnergetics, EcosimModel, EcosimSimulation,
-                           EcosystemServiceAccount, EnergeticsParameterAction,
-                           FleetEffortAction, NoIntervention, apply_action,
-                           natural_capital_npv, outcome, simulate_ecosim, with_parameters
+    EcosystemServiceAccount, EnergeticsParameterAction,
+    FleetEffortAction, NoIntervention, apply_action,
+    natural_capital_npv, outcome, simulate_ecosim, with_parameters
 
 function _normalise_named_pairs(items, label::AbstractString)
     if items isa NamedTuple
-        return Pair{Symbol,Any}[Symbol(k) => v for (k, v) in pairs(items)]
+        return Pair{Symbol, Any}[Symbol(k) => v for (k, v) in pairs(items)]
     end
-    out = Pair{Symbol,Any}[]
+    out = Pair{Symbol, Any}[]
     for item in items
         item isa Pair ||
             throw(ArgumentError("$label must be a NamedTuple or collection of `name => value` pairs"))
@@ -26,7 +26,7 @@ function _apply_ecosim_action(model::EcosimModel, action)
     if action isa NoIntervention
         return model
     elseif action isa FleetEffortAction || action isa EnergeticsParameterAction ||
-           action isa NamedTuple
+            action isa NamedTuple
         return apply_action(model, action)
     elseif action isa Real || action isa AbstractVector{<:Real} || action isa Function
         return apply_action(model, FleetEffortAction(:effort, action))
@@ -53,12 +53,14 @@ function _eval_ecosim_utility(sim::EcosimSimulation, utility)
     return throw(ArgumentError("unsupported utility :$utility; use :total_yield, :final_total_biomass, :persistence_fraction, :min_relative_biomass, :mean_relative_biomass, or a callable f(sim) -> Real"))
 end
 
-function _ecosim_decision_problem(model::EcosimModel, actions, scenarios;
-                                  utility::Union{Symbol,Function}=:total_yield,
-                                  tspan::Tuple{Real,Real}=(0.0, 50.0),
-                                  dt::Real=0.1,
-                                  belief=nothing,
-                                  baseline::Union{Nothing,Symbol,AbstractString}=nothing)
+function _ecosim_decision_problem(
+        model::EcosimModel, actions, scenarios;
+        utility::Union{Symbol, Function} = :total_yield,
+        tspan::Tuple{Real, Real} = (0.0, 50.0),
+        dt::Real = 0.1,
+        belief = nothing,
+        baseline::Union{Nothing, Symbol, AbstractString} = nothing
+    )
     act_pairs = _normalise_named_pairs(actions, "actions")
     sc_pairs = _normalise_named_pairs(scenarios, "scenarios")
 
@@ -82,16 +84,20 @@ function _ecosim_decision_problem(model::EcosimModel, actions, scenarios;
 
     pt = DecisionAnalysis.PayoffTable(act_names, sc_names, Q)
     bel = belief === nothing ?
-          DecisionAnalysis.FiniteBelief(sc_names, fill(1.0 / nS, nS)) : belief
+        DecisionAnalysis.FiniteBelief(sc_names, fill(1.0 / nS, nS)) : belief
     base_sym = baseline === nothing ? nothing : Symbol(baseline)
-    return DecisionAnalysis.DecisionProblem(pt, bel; baseline=base_sym)
+    return DecisionAnalysis.DecisionProblem(pt, bel; baseline = base_sym)
 end
 
-function _natural_capital_decision_problem(action_accounts, discount_schedules;
-                                           quadrature::Symbol=:trapezoidal,
-                                           belief=nothing,
-                                           baseline::Union{Nothing,Symbol,
-                                                           AbstractString}=nothing)
+function _natural_capital_decision_problem(
+        action_accounts, discount_schedules;
+        quadrature::Symbol = :trapezoidal,
+        belief = nothing,
+        baseline::Union{
+            Nothing, Symbol,
+            AbstractString,
+        } = nothing
+    )
     acc_pairs = _normalise_named_pairs(action_accounts, "action_accounts")
     sch_pairs = _normalise_named_pairs(discount_schedules, "discount_schedules")
 
@@ -113,9 +119,9 @@ function _natural_capital_decision_problem(action_accounts, discount_schedules;
 
     pt = DecisionAnalysis.PayoffTable(act_names, st_names, Q)
     bel = belief === nothing ?
-          DecisionAnalysis.FiniteBelief(st_names, fill(1.0 / nS, nS)) : belief
+        DecisionAnalysis.FiniteBelief(st_names, fill(1.0 / nS, nS)) : belief
     base_sym = baseline === nothing ? nothing : Symbol(baseline)
-    return DecisionAnalysis.DecisionProblem(pt, bel; baseline=base_sym)
+    return DecisionAnalysis.DecisionProblem(pt, bel; baseline = base_sym)
 end
 
 end # module EcosystemEnergeticsDecisionAnalysisExt

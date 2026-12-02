@@ -46,30 +46,42 @@ struct NPZDModel
     sinking_loss::Float64
     initial_state::Vector{Float64}
 
-    function NPZDModel(; v_max::Real=1.5, k_n::Real=0.5, g_max::Real=1.0, k_p::Real=0.5,
-                       assimilation::Real=0.7, m_p::Real=0.1, e_z::Real=0.15,
-                       m_z::Real=0.1, m_z_quad::Real=0.0, remin::Real=0.2,
-                       external_input::Real=0.0, sinking_loss::Real=0.0,
-                       initial_state::AbstractVector{<:Real}=[2.0, 0.5, 0.3, 0.2])
-        vals = (v_max, k_n, g_max, k_p, assimilation, m_p, e_z, m_z, m_z_quad, remin,
-                external_input, sinking_loss)
+    function NPZDModel(;
+            v_max::Real = 1.5, k_n::Real = 0.5, g_max::Real = 1.0, k_p::Real = 0.5,
+            assimilation::Real = 0.7, m_p::Real = 0.1, e_z::Real = 0.15,
+            m_z::Real = 0.1, m_z_quad::Real = 0.0, remin::Real = 0.2,
+            external_input::Real = 0.0, sinking_loss::Real = 0.0,
+            initial_state::AbstractVector{<:Real} = [2.0, 0.5, 0.3, 0.2]
+        )
+        vals = (
+            v_max, k_n, g_max, k_p, assimilation, m_p, e_z, m_z, m_z_quad, remin,
+            external_input, sinking_loss,
+        )
         all(isfinite, vals) ||
             throw(ArgumentError("all NPZDModel parameters must be finite"))
         (v_max > 0 && k_n > 0 && g_max >= 0 && k_p > 0) ||
             throw(ArgumentError("v_max, k_n, k_p must be positive and g_max nonnegative"))
         (0.0 < assimilation <= 1.0) ||
-            throw(StoichiometryError("assimilation efficiency must lie in (0, 1], got $assimilation";
-                                     parameter=:assimilation))
-        (m_p >= 0 && e_z >= 0 && m_z >= 0 && m_z_quad >= 0 && remin >= 0 &&
-         external_input >= 0 && sinking_loss >= 0) ||
+            throw(
+            StoichiometryError(
+                "assimilation efficiency must lie in (0, 1], got $assimilation";
+                parameter = :assimilation
+            )
+        )
+        (
+            m_p >= 0 && e_z >= 0 && m_z >= 0 && m_z_quad >= 0 && remin >= 0 &&
+                external_input >= 0 && sinking_loss >= 0
+        ) ||
             throw(ArgumentError("mortality, excretion, remineralisation, input, and sinking rates must be nonnegative"))
         u0 = Float64.(initial_state)
         (length(u0) == 4 && all(x -> isfinite(x) && x >= 0.0, u0)) ||
             throw(ArgumentError("initial_state must be a length-4 nonnegative finite vector [N, P, Z, D]"))
-        return new(Float64(v_max), Float64(k_n), Float64(g_max), Float64(k_p),
-                   Float64(assimilation), Float64(m_p), Float64(e_z), Float64(m_z),
-                   Float64(m_z_quad), Float64(remin), Float64(external_input),
-                   Float64(sinking_loss), u0)
+        return new(
+            Float64(v_max), Float64(k_n), Float64(g_max), Float64(k_p),
+            Float64(assimilation), Float64(m_p), Float64(e_z), Float64(m_z),
+            Float64(m_z_quad), Float64(remin), Float64(external_input),
+            Float64(sinking_loss), u0
+        )
     end
 end
 
@@ -85,10 +97,12 @@ function npzd_stoichiometry_matrix(model::NPZDModel)
     beta = model.assimilation
     # Rows: N, P, Z, D
     # Cols: uptake, grazing, P->D mortality, Z->N excretion, Z->D mortality, D->N remin
-    return Float64[-1.0 0.0 0.0 1.0 0.0 1.0;
-                   1.0 -1.0 -1.0 0.0 0.0 0.0;
-                   0.0 beta 0.0 -1.0 -1.0 0.0;
-                   0.0 1.0 - beta 1.0 0.0 1.0 -1.0]
+    return Float64[
+        -1.0 0.0 0.0 1.0 0.0 1.0;
+        1.0 -1.0 -1.0 0.0 0.0 0.0;
+        0.0 beta 0.0 -1.0 -1.0 0.0;
+        0.0 1.0 - beta 1.0 0.0 1.0 -1.0
+    ]
 end
 
 """
@@ -97,7 +111,7 @@ end
 Evaluate the NPZD time derivative `du/dt = [dN, dP, dZ, dD]` at state `u = [N, P, Z, D]`.
 Generic in `eltype(u)` for exact `ForwardDiff` differentiation.
 """
-function npzd_rhs(model::NPZDModel, u::AbstractVector{T}, t::Real=0.0) where {T<:Real}
+function npzd_rhs(model::NPZDModel, u::AbstractVector{T}, t::Real = 0.0) where {T <: Real}
     _ = t
     length(u) == 4 ||
         throw(ArgumentError("NPZD state must have length 4, got $(length(u))"))
@@ -109,7 +123,7 @@ function npzd_rhs(model::NPZDModel, u::AbstractVector{T}, t::Real=0.0) where {T<
     dP = uptake - grazing - model.m_p * P
     dZ = model.assimilation * grazing - model.e_z * Z - z_mort
     dD = (1.0 - model.assimilation) * grazing + model.m_p * P + z_mort -
-         (model.remin + model.sinking_loss) * D
+        (model.remin + model.sinking_loss) * D
     return [dN, dP, dZ, dD]
 end
 
@@ -145,10 +159,12 @@ Integrate `model` over `tspan` using fixed-step 4th-order Runge–Kutta (RK4). F
 systems (`external_input == 0`, `sinking_loss == 0`), RK4 preserves the linear mass
 invariant `N(t) + P(t) + Z(t) + D(t) == M_total` to machine precision.
 """
-function simulate_npzd(model::NPZDModel;
-                       tspan::Tuple{Real,Real}=(0.0, 200.0),
-                       dt::Real=0.05,
-                       u0::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function simulate_npzd(
+        model::NPZDModel;
+        tspan::Tuple{Real, Real} = (0.0, 200.0),
+        dt::Real = 0.05,
+        u0::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     t0, tf = Float64(tspan[1]), Float64(tspan[2])
     tf > t0 || throw(ArgumentError("tspan must satisfy t1 > t0, got $tspan"))
     dt_f = Float64(dt)
@@ -229,27 +245,43 @@ struct LoladzeModel
     d::Float64
     initial_state::Vector{Float64}
 
-    function LoladzeModel(; b::Real=1.2, K::Real=0.5, P_total::Real=0.025,
-                          q::Real=0.0038, theta::Real=0.03, c::Real=0.8,
-                          a::Real=0.25, e_hat::Real=0.8, d::Real=0.25,
-                          initial_state::AbstractVector{<:Real}=[0.2, 0.1])
+    function LoladzeModel(;
+            b::Real = 1.2, K::Real = 0.5, P_total::Real = 0.025,
+            q::Real = 0.0038, theta::Real = 0.03, c::Real = 0.8,
+            a::Real = 0.25, e_hat::Real = 0.8, d::Real = 0.25,
+            initial_state::AbstractVector{<:Real} = [0.2, 0.1]
+        )
         vals = (b, K, P_total, q, theta, c, a, e_hat, d)
         all(x -> isfinite(x) && x > 0.0, vals) ||
             throw(ArgumentError("all LoladzeModel kinetic parameters must be positive and finite"))
         Float64(q) < Float64(theta) ||
-            throw(StoichiometryError("minimal producer P:C quota q ($q) must be strictly less than grazer quota theta ($theta)";
-                                     parameter=:q))
+            throw(
+            StoichiometryError(
+                "minimal producer P:C quota q ($q) must be strictly less than grazer quota theta ($theta)";
+                parameter = :q
+            )
+        )
         Float64(e_hat) <= 1.0 ||
-            throw(StoichiometryError("maximal production efficiency e_hat must lie in (0, 1], got $e_hat";
-                                     parameter=:e_hat))
+            throw(
+            StoichiometryError(
+                "maximal production efficiency e_hat must lie in (0, 1], got $e_hat";
+                parameter = :e_hat
+            )
+        )
         u0 = Float64.(initial_state)
         (length(u0) == 2 && all(x -> isfinite(x) && x >= 0.0, u0)) ||
             throw(ArgumentError("initial_state must be a length-2 nonnegative vector [x0, y0]"))
         Float64(theta) * u0[2] < Float64(P_total) ||
-            throw(StoichiometryError("initial grazer phosphorus theta * y0 = $(theta * u0[2]) must be strictly less than P_total = $P_total";
-                                     parameter=:P_total))
-        return new(Float64(b), Float64(K), Float64(P_total), Float64(q), Float64(theta),
-                   Float64(c), Float64(a), Float64(e_hat), Float64(d), u0)
+            throw(
+            StoichiometryError(
+                "initial grazer phosphorus theta * y0 = $(theta * u0[2]) must be strictly less than P_total = $P_total";
+                parameter = :P_total
+            )
+        )
+        return new(
+            Float64(b), Float64(K), Float64(P_total), Float64(q), Float64(theta),
+            Float64(c), Float64(a), Float64(e_hat), Float64(d), u0
+        )
     end
 end
 
@@ -272,13 +304,13 @@ Evaluate the Loladze–Kuang–Elser (2000) stoichiometric ODE right-hand side a
 Generic in `eltype(u)` so `ForwardDiff.jacobian` and `ResilienceCore.linearise` work
 directly at any smooth (non-kink) state.
 """
-function loladze_rhs(model::LoladzeModel, u::AbstractVector{T}, t::Real=0.0) where {T<:Real}
+function loladze_rhs(model::LoladzeModel, u::AbstractVector{T}, t::Real = 0.0) where {T <: Real}
     _ = t
     length(u) == 2 ||
         throw(ArgumentError("Loladze state must have length 2, got $(length(u))"))
     x, y = u[1], u[2]
     RT = promote_type(T, Float64)
-    eps_x = RT(1e-12)
+    eps_x = RT(1.0e-12)
     x_safe = x > eps_x ? x : eps_x
     p_avail = model.P_total - model.theta * y
     p_safe = p_avail > eps_x ? p_avail : eps_x
@@ -299,7 +331,7 @@ function _loladze_p_limited_residual(m::LoladzeModel, x::Float64)
     return m.b * (1.0 - x / k_eff) - (m.c / (m.a + x)) * y
 end
 
-function _bisect_root(f, lo::Float64, hi::Float64; tol::Float64=1e-13, maxiter::Int=120)
+function _bisect_root(f, lo::Float64, hi::Float64; tol::Float64 = 1.0e-13, maxiter::Int = 120)
     flo = f(lo)
     fhi = f(hi)
     abs(flo) <= tol && return lo
@@ -332,7 +364,7 @@ function _loladze_stability(model::LoladzeModel, u::Vector{Float64})
     J = ForwardDiff.jacobian(z -> loladze_rhs(model, z), u)
     eigs = eigvals(Matrix{Float64}(J))
     sa = maximum(real, eigs)
-    return sa, sa < -1e-9
+    return sa, sa < -1.0e-9
 end
 
 """
@@ -348,8 +380,10 @@ Captures the bistability and saddle-node/homoclinic transitions of Loladze, Kuan
 """
 function loladze_equilibria(model::LoladzeModel)
     k_max = min(model.K, model.P_total / model.q)
-    out = NamedTuple{(:state, :regime, :quota, :spectral_abscissa, :stable),
-                     Tuple{Vector{Float64},Symbol,Float64,Float64,Bool}}[]
+    out = NamedTuple{
+        (:state, :regime, :quota, :spectral_abscissa, :stable),
+        Tuple{Vector{Float64}, Symbol, Float64, Float64, Bool},
+    }[]
 
     # Branch 1: Carbon-limited interior equilibrium (Q >= theta, e_hat * f(x*) = d).
     if model.e_hat * model.c > model.d
@@ -359,13 +393,17 @@ function loladze_equilibria(model::LoladzeModel)
             y_1a = model.b * x_c * (1.0 - x_c / model.K) / fx
             if y_1a > 0.0
                 p_avail = model.P_total - model.theta * y_1a
-                if p_avail >= model.theta * x_c - 1e-12 &&
-                   p_avail >= model.q * model.K - 1e-12
+                if p_avail >= model.theta * x_c - 1.0e-12 &&
+                        p_avail >= model.q * model.K - 1.0e-12
                     u = [x_c, y_1a]
                     sa, st = _loladze_stability(model, u)
-                    push!(out,
-                          (; state=u, regime=:carbon_limited, quota=p_avail / x_c,
-                           spectral_abscissa=sa, stable=st))
+                    push!(
+                        out,
+                        (;
+                            state = u, regime = :carbon_limited, quota = p_avail / x_c,
+                            spectral_abscissa = sa, stable = st,
+                        )
+                    )
                 end
             end
             # Subcase 1b: P-limited producer carrying capacity
@@ -378,14 +416,18 @@ function loladze_equilibria(model::LoladzeModel)
                 for y_cand in ((-B - sdisc) / (2.0 * A), (-B + sdisc) / (2.0 * A))
                     y_cand > 0.0 || continue
                     p_avail = model.P_total - model.theta * y_cand
-                    if p_avail > 0.0 && p_avail >= model.theta * x_c - 1e-12 &&
-                       p_avail <= model.q * model.K + 1e-12
+                    if p_avail > 0.0 && p_avail >= model.theta * x_c - 1.0e-12 &&
+                            p_avail <= model.q * model.K + 1.0e-12
                         u_cand = [x_c, y_cand]
-                        if !_has_equilibrium_state(out, u_cand, 1e-8)
+                        if !_has_equilibrium_state(out, u_cand, 1.0e-8)
                             sa, st = _loladze_stability(model, u_cand)
-                            push!(out,
-                                  (; state=u_cand, regime=:carbon_limited,
-                                   quota=p_avail / x_c, spectral_abscissa=sa, stable=st))
+                            push!(
+                                out,
+                                (;
+                                    state = u_cand, regime = :carbon_limited,
+                                    quota = p_avail / x_c, spectral_abscissa = sa, stable = st,
+                                )
+                            )
                         end
                     end
                 end
@@ -395,29 +437,35 @@ function loladze_equilibria(model::LoladzeModel)
 
     # Branch 2: Phosphorus-limited interior equilibria (Q < theta).
     x_min = model.e_hat * model.c > model.d ?
-            (model.a * model.d) / (model.e_hat * model.c - model.d) : 0.0
+        (model.a * model.d) / (model.e_hat * model.c - model.d) : 0.0
     x_yzero = (model.P_total * model.e_hat * model.c) / (model.theta * model.d) - model.a
     x_upper = min(k_max, x_yzero)
-    if x_upper > x_min + 1e-12
+    if x_upper > x_min + 1.0e-12
         n_scan = 400
-        xs = range(x_min + 1e-10, x_upper - 1e-10; length=n_scan)
+        xs = range(x_min + 1.0e-10, x_upper - 1.0e-10; length = n_scan)
         r_prev = _loladze_p_limited_residual(model, xs[1])
         for k in 2:n_scan
             r_cur = _loladze_p_limited_residual(model, xs[k])
             if r_prev * r_cur <= 0.0
-                xr = _bisect_root(x -> _loladze_p_limited_residual(model, x), xs[k - 1],
-                                  xs[k])
+                xr = _bisect_root(
+                    x -> _loladze_p_limited_residual(model, x), xs[k - 1],
+                    xs[k]
+                )
                 yr = model.P_total / model.theta -
-                     model.d * (model.a + xr) / (model.e_hat * model.c)
+                    model.d * (model.a + xr) / (model.e_hat * model.c)
                 if yr > 0.0 &&
-                   (model.P_total - model.theta * yr) <= model.theta * xr + 1e-10
+                        (model.P_total - model.theta * yr) <= model.theta * xr + 1.0e-10
                     u_pl = [xr, yr]
-                    if !_has_equilibrium_state(out, u_pl, 1e-7)
+                    if !_has_equilibrium_state(out, u_pl, 1.0e-7)
                         sa, st = _loladze_stability(model, u_pl)
-                        push!(out,
-                              (; state=u_pl, regime=:phosphorus_limited,
-                               quota=(model.P_total - model.theta * yr) / xr,
-                               spectral_abscissa=sa, stable=st))
+                        push!(
+                            out,
+                            (;
+                                state = u_pl, regime = :phosphorus_limited,
+                                quota = (model.P_total - model.theta * yr) / xr,
+                                spectral_abscissa = sa, stable = st,
+                            )
+                        )
                     end
                 end
             end
@@ -432,9 +480,13 @@ function loladze_equilibria(model::LoladzeModel)
     fx_bnd = model.c * k_max / (model.a + k_max)
     inv_eig = model.e_hat * min(1.0, q_bnd / model.theta) * fx_bnd - model.d
     sa_bnd = max(-model.b, inv_eig)
-    push!(out,
-          (; state=u_bnd, regime=:grazer_extinct, quota=q_bnd,
-           spectral_abscissa=sa_bnd, stable=(sa_bnd < -1e-9)))
+    push!(
+        out,
+        (;
+            state = u_bnd, regime = :grazer_extinct, quota = q_bnd,
+            spectral_abscissa = sa_bnd, stable = (sa_bnd < -1.0e-9),
+        )
+    )
 
     return out
 end
@@ -494,11 +546,13 @@ end
 Integrate the Loladze–Kuang–Elser (2000) stoichiometric ODE over `tspan` via fixed-step
 4th-order Runge–Kutta (RK4).
 """
-function simulate_loladze(model::LoladzeModel;
-                          tspan::Tuple{Real,Real}=(0.0, 400.0),
-                          dt::Real=0.05,
-                          u0::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                          extinction_threshold::Real=1e-4)
+function simulate_loladze(
+        model::LoladzeModel;
+        tspan::Tuple{Real, Real} = (0.0, 400.0),
+        dt::Real = 0.05,
+        u0::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        extinction_threshold::Real = 1.0e-4
+    )
     t0, tf = Float64(tspan[1]), Float64(tspan[2])
     tf > t0 || throw(ArgumentError("tspan must satisfy t1 > t0, got $tspan"))
     dt_f = Float64(dt)
@@ -508,8 +562,12 @@ function simulate_loladze(model::LoladzeModel;
     (length(u) == 2 && all(x -> isfinite(x) && x >= 0.0, u)) ||
         throw(ArgumentError("u0 must be a length-2 nonnegative finite vector"))
     model.theta * u[2] < model.P_total ||
-        throw(StoichiometryError("initial grazer phosphorus exceeds P_total";
-                                 parameter=:P_total))
+        throw(
+        StoichiometryError(
+            "initial grazer phosphorus exceeds P_total";
+            parameter = :P_total
+        )
+    )
 
     n_steps = max(1, ceil(Int, (tf - t0) / dt_f))
     h = (tf - t0) / n_steps
@@ -522,7 +580,7 @@ function simulate_loladze(model::LoladzeModel;
     xv[1], yv[1] = u[1], u[2]
     qv[1] = loladze_quota(model, u[1], u[2])
 
-    y_cap = (model.P_total - 1e-12) / model.theta
+    y_cap = (model.P_total - 1.0e-12) / model.theta
     t = t0
     for step in 1:n_steps
         k1 = loladze_rhs(model, u, t)
@@ -532,15 +590,21 @@ function simulate_loladze(model::LoladzeModel;
         k3 = loladze_rhs(model, u3, t + 0.5 * h)
         u4 = [max(0.0, u[1] + h * k3[1]), clamp(u[2] + h * k3[2], 0.0, y_cap)]
         k4 = loladze_rhs(model, u4, t + h)
-        u = [max(0.0, u[1] + (h / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1])),
-             clamp(u[2] + (h / 6.0) * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2]), 0.0,
-                   y_cap)]
+        u = [
+            max(0.0, u[1] + (h / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1])),
+            clamp(
+                u[2] + (h / 6.0) * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2]), 0.0,
+                y_cap
+            ),
+        ]
         t = t0 + step * h
         times[step + 1] = t
         xv[step + 1], yv[step + 1] = u[1], u[2]
         qv[step + 1] = loladze_quota(model, u[1], u[2])
     end
 
-    return LoladzeSimulation(model, times, xv, yv, qv,
-                             yv[end] > Float64(extinction_threshold))
+    return LoladzeSimulation(
+        model, times, xv, yv, qv,
+        yv[end] > Float64(extinction_threshold)
+    )
 end
