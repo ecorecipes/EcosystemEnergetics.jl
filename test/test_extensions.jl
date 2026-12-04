@@ -19,6 +19,84 @@
         @test ResilienceCore.isstable(op_v12)
         @test ResilienceCore.resilience(op_v12) != ResilienceCore.resilience(op_v10)
 
+        # Living-only Ecosim linearisation (AD and central finite differences) + fishing_effort
+        liv_idx = findall(r -> r !== :detritus, em.roles)
+        op_liv_ad = ResilienceCore.linearise(em, bal.biomass; living_only = true)
+        op_liv_fd = ResilienceCore.linearise(
+            em, bal.biomass; living_only = true, fd_eps = 1.0e-6
+        )
+        @test op_liv_ad isa ResilienceCore.ContinuousJacobian
+        @test op_liv_fd isa ResilienceCore.ContinuousJacobian
+        @test size(ResilienceCore.operator(op_liv_ad)) == (length(liv_idx), length(liv_idx))
+        @test size(ResilienceCore.operator(op_liv_fd)) == (length(liv_idx), length(liv_idx))
+        @test op_liv_ad.equilibrium ≈ bal.biomass[liv_idx]
+        @test op_liv_fd.equilibrium ≈ bal.biomass[liv_idx]
+        @test ResilienceCore.operator(op_liv_ad) ≈
+            ResilienceCore.operator(op_eco)[liv_idx, liv_idx] atol = 1.0e-12
+        @test ResilienceCore.operator(op_liv_fd) ≈
+            ResilienceCore.operator(op_liv_ad) rtol = 1.0e-7 atol = 1.0e-7
+
+        # Cross-check against direct hand-coded central finite differences
+        J_direct = Matrix{Float64}(undef, length(liv_idx), length(liv_idx))
+        B_work = copy(bal.biomass)
+        for (col, j) in enumerate(liv_idx)
+            h = 1.0e-6 * max(1.0, abs(bal.biomass[j]))
+            B_work[j] = bal.biomass[j] + h
+            fp = ecosim_rhs(em, B_work, 0.0)
+            B_work[j] = bal.biomass[j] - h
+            fm = ecosim_rhs(em, B_work, 0.0)
+            B_work[j] = bal.biomass[j]
+            for (row, i) in enumerate(liv_idx)
+                J_direct[row, col] = (fp[i] - fm[i]) / (2.0 * h)
+            end
+        end
+        @test ResilienceCore.operator(op_liv_fd) ≈ J_direct atol = 1.0e-14
+        @test ResilienceCore.isstable(op_liv_fd) == ResilienceCore.isstable(op_liv_ad)
+        @test ResilienceCore.resilience(op_liv_fd) ≈ ResilienceCore.resilience(op_liv_ad) rtol = 1.0e-7 atol = 1.0e-7
+        @test ResilienceCore.reactivity(op_liv_fd) ≈ ResilienceCore.reactivity(op_liv_ad) rtol = 1.0e-7 atol = 1.0e-7
+        ev_ad = sort(eigvals(ResilienceCore.operator(op_liv_ad)); by = x -> (real(x), imag(x)))
+        ev_fd = sort(eigvals(ResilienceCore.operator(op_liv_fd)); by = x -> (real(x), imag(x)))
+        @test ev_fd ≈ ev_ad rtol = 1.0e-7 atol = 1.0e-7
+
+        # Full-system central FD matches AD
+        op_full_fd = ResilienceCore.linearise(em, bal.biomass; fd_eps = 1.0e-6)
+        @test ResilienceCore.operator(op_full_fd) ≈ ResilienceCore.operator(op_eco) rtol = 1.0e-7 atol = 1.0e-7
+
+        # Perturbed fishing_effort shifts diagonal fishing mortality entries exactly
+        eff_new = [1.5, 1.2]
+        op_fish_ad = ResilienceCore.linearise(
+            em, bal.biomass; fishing_effort = eff_new, living_only = true, check = false
+        )
+        op_fish_fd = ResilienceCore.linearise(
+            em, bal.biomass; fishing_effort = eff_new, living_only = true,
+            fd_eps = 1.0e-6, check = false
+        )
+        @test ResilienceCore.operator(op_fish_fd) ≈ ResilienceCore.operator(op_fish_ad) rtol = 1.0e-7 atol = 1.0e-7
+        dJ = ResilienceCore.operator(op_fish_ad) - ResilienceCore.operator(op_liv_ad)
+        for (k, i) in enumerate(liv_idx)
+            delta_F = sum((eff_new[f] - 1.0) * em.fishing_mortality[i, f] for f in 1:2)
+            @test dJ[k, k] ≈ -delta_F atol = 1.0e-12
+        end
+
+        # Explicit equilibrium slicing and validation guards
+        op_eq_slice = ResilienceCore.linearise(
+            em, bal.biomass; living_only = true, equilibrium = bal.biomass
+        )
+        @test op_eq_slice.equilibrium ≈ bal.biomass[liv_idx]
+        op_eq_empty = ResilienceCore.linearise(
+            em, bal.biomass; living_only = true, equilibrium = Float64[]
+        )
+        @test isempty(op_eq_empty.equilibrium)
+        @test_throws ArgumentError ResilienceCore.linearise(
+            em, bal.biomass; living_only = true, fd_eps = 0.0
+        )
+        @test_throws ArgumentError ResilienceCore.linearise(
+            em, bal.biomass; fishing_effort = eff_new, fleet_effort = eff_new, check = false
+        )
+        @test_throws ArgumentError ResilienceCore.linearise(
+            em, 1.5 .* bal.biomass; living_only = true, check = true
+        )
+
         # Loladze (2000) Hopf bifurcation stability flip via ResilienceCore.linearise!
         op_lke_stable = ResilienceCore.linearise(LoladzeModel(; K = 0.4))
         op_lke_hopf = ResilienceCore.linearise(LoladzeModel(; K = 0.6))

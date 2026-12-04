@@ -42,8 +42,9 @@ toxicokinetic–toxicodynamic survival modelling, and natural-capital accounting
 optimizer for [`rebalance_ecopath`](@ref) and ODE solver via `SciMLBase` when needed—and
 provides optional weak-dependency extensions integrating seamlessly with:
 
-- `ResilienceCore.jl` (`ResilienceCore.linearise` via `ForwardDiff.jacobian` on
-  [`EcosimModel`](@ref), [`NPZDModel`](@ref), and [`LoladzeModel`](@ref), plus
+- `ResilienceCore.jl` (`ResilienceCore.linearise` via `ForwardDiff.jacobian` or optional
+  central finite differences `fd_eps` on [`EcosimModel`](@ref) — including `living_only`
+  and `fishing_effort` options — [`NPZDModel`](@ref), and [`LoladzeModel`](@ref), plus
   `derivation_events` / `derivation_ledger`).
 - `DecisionAnalysis.jl` ([`ecosim_decision_problem`](@ref) and
   [`natural_capital_decision_problem`](@ref)).

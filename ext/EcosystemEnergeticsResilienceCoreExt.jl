@@ -19,22 +19,80 @@ function _check_equilibrium(
     return nothing
 end
 
+function _central_fd_jacobian(
+        f, x::Vector{Float64}, fd_eps::Float64, idx::Vector{Int}
+    )
+    (isfinite(fd_eps) && fd_eps > 0.0) ||
+        throw(ArgumentError("fd_eps must be positive and finite, got $fd_eps"))
+    m = length(idx)
+    J = Matrix{Float64}(undef, m, m)
+    x_work = copy(x)
+    for col in 1:m
+        j = idx[col]
+        h = fd_eps * max(1.0, abs(x[j]))
+        x_work[j] = x[j] + h
+        fp = Float64.(f(x_work))
+        x_work[j] = x[j] - h
+        fm = Float64.(f(x_work))
+        x_work[j] = x[j]
+        for row in 1:m
+            J[row, col] = (fp[idx[row]] - fm[idx[row]]) / (2.0 * h)
+        end
+    end
+    return J
+end
+
 function ResilienceCore.linearise(
         model::EcosimModel,
-        u::AbstractVector{<:Real} = model.initial_biomass;
+        B_eq::AbstractVector{<:Real} = model.initial_biomass;
         t::Real = 0.0,
         tol::Real = 1.0e-7,
         check::Bool = true,
-        equilibrium::AbstractVector{<:Real} = u
+        equilibrium::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        fishing_effort = nothing,
+        fleet_effort = nothing,
+        primary_forcing = nothing,
+        living_only::Bool = false,
+        fd_eps::Union{Nothing, Real} = nothing
     )
-    u_vec = Float64.(u)
+    (fishing_effort !== nothing && fleet_effort !== nothing) &&
+        throw(ArgumentError("specify at most one of `fishing_effort` or `fleet_effort`"))
+    eff = fishing_effort !== nothing ? fishing_effort : fleet_effort
+    u_vec = Float64.(B_eq)
+    n = length(model.names)
+    length(u_vec) == n ||
+        throw(ArgumentError("biomass vector B_eq has length $(length(u_vec)), expected $n"))
     tf = Float64(t)
+    idx = living_only ? findall(r -> r !== :detritus, model.roles) : collect(1:n)
+    isempty(idx) &&
+        throw(ArgumentError("EcosimModel has no living groups to linearise with living_only = true"))
     if check
-        res = Float64.(ecosim_rhs(model, u_vec, tf))
-        _check_equilibrium(res, u_vec, Float64(tol), "EcosimModel")
+        res = Float64.(ecosim_rhs(model, u_vec, tf; fleet_effort = eff, primary_forcing))
+        if living_only
+            _check_equilibrium(res[idx], u_vec[idx], Float64(tol), "EcosimModel (living)")
+        else
+            _check_equilibrium(res, u_vec, Float64(tol), "EcosimModel")
+        end
     end
-    J = ForwardDiff.jacobian(B -> ecosim_rhs(model, B, tf), u_vec)
-    return ContinuousJacobian(Matrix{Float64}(J), Float64.(equilibrium))
+    J = if fd_eps === nothing
+        J_full = ForwardDiff.jacobian(
+            B -> ecosim_rhs(model, B, tf; fleet_effort = eff, primary_forcing),
+            u_vec
+        )
+        living_only ? Matrix{Float64}(J_full[idx, idx]) : Matrix{Float64}(J_full)
+    else
+        _central_fd_jacobian(
+            B -> ecosim_rhs(model, B, tf; fleet_effort = eff, primary_forcing),
+            u_vec, Float64(fd_eps), idx
+        )
+    end
+    eq = if equilibrium === nothing
+        living_only ? u_vec[idx] : u_vec
+    else
+        eq_vec = Float64.(equilibrium)
+        (living_only && length(eq_vec) == n) ? eq_vec[idx] : eq_vec
+    end
+    return ContinuousJacobian(J, eq)
 end
 
 function _polish_npzd_equilibrium(model::NPZDModel, u_init::Vector{Float64}, tf::Float64)

@@ -1,6 +1,6 @@
 name = "EcosystemEnergetics"
 uuid = "d278681e-2e2d-44bd-80fa-2308886f1bfc"
-version = "0.1.2"
+version = "0.1.3"
 authors = ["Simon Frost"]
 
 [deps]
