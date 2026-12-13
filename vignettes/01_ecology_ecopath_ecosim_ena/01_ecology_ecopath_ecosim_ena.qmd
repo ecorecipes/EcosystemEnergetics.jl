@@ -33,6 +33,16 @@ versus predator-controlled ($v = 10.0$) Ecosim harvest cascades, linearise both 
 with `ResilienceCore.linearise`, and run closed-loop Management Strategy Evaluation via
 `AdaptiveManagement`.
 
+## Setup
+
+To run this vignette from a clone of `EcosystemEnergetics.jl`, activate and instantiate the
+`vignettes/` environment (`julia --project=vignettes -e 'using Pkg; Pkg.instantiate()'`), or
+install `EcosystemEnergetics`, `AdaptiveManagement`, `ResilienceCore`, `HiGHS`, and `Plots`
+using [EcorecipesRegistry](https://github.com/ecorecipes/EcorecipesRegistry). The code below
+loads `vignettes/_common.jl` solely for Markdown table and plot formatting helpers
+(`md_table`, `labelled_table`, `png_figure`); all scientific calculations come directly from
+the packages.
+
 ## Part 1: Tilly (1968) / Ulanowicz (1986) Cone Spring network
 
 Cone Spring, Iowa is a cold freshwater spring studied by Tilly (1968, *Ecological

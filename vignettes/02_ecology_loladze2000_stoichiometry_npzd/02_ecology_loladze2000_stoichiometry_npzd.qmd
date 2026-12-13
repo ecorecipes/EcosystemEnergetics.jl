@@ -35,6 +35,15 @@ We replicate the complete light-enrichment bifurcation diagram of Loladze, Kuang
 then contrast stoichiometric limitation with closed versus open biogeochemical mass
 conservation in `NPZDModel`.
 
+## Setup
+
+To run this vignette from a clone of `EcosystemEnergetics.jl`, activate and instantiate the
+`vignettes/` environment (`julia --project=vignettes -e 'using Pkg; Pkg.instantiate()'`), or
+install `EcosystemEnergetics`, `ResilienceCore`, and `Plots` via
+[EcorecipesRegistry](https://github.com/ecorecipes/EcorecipesRegistry). The code below loads
+`vignettes/_common.jl` solely for Markdown table and plot formatting helpers (`md_table`,
+`labelled_table`, `png_figure`); all scientific calculations come directly from the packages.
+
 ## Part 1: Replicating Loladze, Kuang & Elser (2000) across light enrichment
 
 We use the exact Table 1 pelagic algae–*Daphnia* parameterisation of Loladze, Kuang & Elser

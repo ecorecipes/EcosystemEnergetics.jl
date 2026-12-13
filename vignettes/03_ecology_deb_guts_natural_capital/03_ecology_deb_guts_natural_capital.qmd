@@ -25,6 +25,15 @@ frameworks implemented in `EcosystemEnergetics.jl`:
    $\min_k r_k$, shifting multi-service coastal natural-capital decisions when wired live
    into `DecisionAnalysis.jl`.
 
+## Setup
+
+To run this vignette from a clone of `EcosystemEnergetics.jl`, activate and instantiate the
+`vignettes/` environment (`julia --project=vignettes -e 'using Pkg; Pkg.instantiate()'`), or
+install `EcosystemEnergetics`, `DecisionAnalysis`, and `Plots` via
+[EcorecipesRegistry](https://github.com/ecorecipes/EcorecipesRegistry). The code below loads
+`vignettes/_common.jl` solely for Markdown table and plot formatting helpers (`md_table`,
+`labelled_table`, `png_figure`); all scientific calculations come directly from the packages.
+
 ## Part 1: Kooijman (2010) Standard DEB across food levels
 
 Under the kappa-rule, a constant fraction $\kappa \in (0, 1)$ of mobilised reserve flux

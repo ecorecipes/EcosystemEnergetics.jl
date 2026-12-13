@@ -39,6 +39,16 @@ ecotoxicology, and natural-capital accounting with declining social discounting 
   - `AdaptiveManagement.jl`: `ecosim_operating_model` for closed-loop ecosystem MSE.
   - `SciMLBase.jl`: `to_ode_problem` on all five dynamical models.
 
+## Installation
+
+`EcosystemEnergetics.jl` requires Julia 1.13 or later. Install via [EcorecipesRegistry](https://github.com/ecorecipes/EcorecipesRegistry):
+
+```julia
+using Pkg
+Pkg.Registry.add(url="https://github.com/ecorecipes/EcorecipesRegistry.git")
+Pkg.add("EcosystemEnergetics")
+```
+
 ## Quick start
 
 ```julia
@@ -64,7 +74,10 @@ sim = simulate_ecosim(em; tspan=(0.0, 30.0), dt=0.05, fleet_schedule=1.5)
 ## Case studies and validation
 
 Three rendered Quarto case studies live under `vignettes/` (`.qmd`, `.md`, `.html`, `.pdf`)
-and are synced into the Documenter manual (`docs/src/tutorials/`):
+and are synced into the Documenter manual (`docs/src/tutorials/`). To run them locally,
+activate the `vignettes/` environment (`julia --project=vignettes -e 'using Pkg; Pkg.instantiate()'`);
+the presentation helpers (`md_table`, `labelled_table`, `png_figure`) used for formatted
+output are defined in [`vignettes/_common.jl`](vignettes/_common.jl):
 
 1. `01_ecology_ecopath_ecosim_ena`: Tilly (1968) / Ulanowicz (1986) Cone Spring ENA
    replication plus coastal marine Ecopath, JuMP L1 rebalancing, Ecosim donor vs. predator
