@@ -61,8 +61,10 @@ export EcopathGroup, EcopathModel, EcopathBalance, EcopathRebalanceProgram,
 
 # Ecological Network Analysis (ENA)
 export FlowNetwork, TrophicSummary, LindemanSpine, ENAMetrics, MixedTrophicImpact,
+    ThermodynamicAudit, WindowOfVitality,
     n_compartments, flow_balance_residuals, is_balanced, trophic_levels,
-    lindeman_spine, ena_metrics, mixed_trophic_impact
+    lindeman_spine, ena_metrics, mixed_trophic_impact,
+    check_thermodynamic_efficiency, flow_network_from_ode, window_of_vitality
 
 # Ecosim foraging-arena simulation
 export EcosimModel, EcosimSimulation, ecosim_rhs, simulate_ecosim

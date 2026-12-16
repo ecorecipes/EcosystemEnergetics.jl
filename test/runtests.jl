@@ -22,6 +22,7 @@ include("helpers.jl")
 
     include("test_ecopath.jl")
     include("test_ena.jl")
+    include("test_p2_gaps.jl")
     include("test_ecosim.jl")
     include("test_stoichiometry.jl")
     include("test_deb_tktd.jl")
